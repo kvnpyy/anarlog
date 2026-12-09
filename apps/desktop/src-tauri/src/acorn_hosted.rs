@@ -491,7 +491,7 @@ mod tests {
             "https://api.anthropic.com/v1/messages",
             "POST",
             vec![("x-api-key".into(), ACORN_HOSTED_API_KEY.into())],
-            Some(br#"{"model":"claude-sonnet-4-5","messages":[]}"#.to_vec()),
+            Some(br#"{"model":"claude-sonnet-5-5","messages":[]}"#.to_vec()),
         )
         .expect("sonnet is allowed");
     }

@@ -58,6 +58,9 @@ const commonIgnoreKeywords = [
 const modelPriorityPatterns = [
   /(?:^|\/)gpt-5\.5$/,
   /(?:^|\/)(?:chat-latest|gpt-chat-latest)$/,
+  /(?:^|\/)claude-opus-5[-.]5$/,
+  /(?:^|\/)claude-sonnet-5[-.]5$/,
+  /(?:^|\/)claude-haiku-5[-.]5$/,
   /(?:^|\/)claude-opus-5$/,
   /(?:^|\/)claude-sonnet-(?:5|latest)$/,
   /(?:^|\/)gpt-5\.4$/,
@@ -65,7 +68,6 @@ const modelPriorityPatterns = [
   /(?:^|\/)gpt-5\.4-nano$/,
   /(?:^|\/)claude-fable-5$/,
   /(?:^|\/)claude-opus-4[-.]8$/,
-  /(?:^|\/)claude-sonnet-4[-.]6$/,
   /(?:^|\/)claude-haiku-4[-.]5(?:-\d{8})?$/,
   /(?:^|\/)gemini-3\.6-flash$/,
   /(?:^|\/)gemini-3\.5-flash-lite$/,
@@ -194,10 +196,11 @@ export const isOldModel = (id: string): boolean => {
   if (/^claude-(2|3|instant)/.test(dashedName)) return true;
   if (
     /^claude-opus-4($|-)/.test(dashedName) &&
-    !/^claude-opus-4-8($|-)/.test(dashedName)
+    !/^claude-opus-4-[5678]($|-)/.test(dashedName)
   ) {
     return true;
   }
+  if (/^claude-opus-4-5($|-)/.test(dashedName)) return true;
   if (/^claude-sonnet-4($|-)/.test(dashedName)) return true;
   if (
     /^claude-haiku-4($|-)/.test(dashedName) &&

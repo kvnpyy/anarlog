@@ -116,7 +116,9 @@ describe("chat transport prompt guidance", () => {
     expect(prompt).toContain('"You" is the person using Acorn');
     expect(prompt).toContain("Never give questions for the other party");
     expect(prompt).toContain("in their role");
-    expect(prompt).toContain("Never write the email in another speaker's voice");
+    expect(prompt).toContain(
+      "Never write the email in another speaker's voice",
+    );
     expect(prompt).toContain("Lines to say next are only for the Acorn user");
     expect(prompt).toContain("they are correcting their side");
     expect(prompt).toContain(
