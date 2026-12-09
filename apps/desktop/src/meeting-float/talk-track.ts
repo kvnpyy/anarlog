@@ -1,6 +1,8 @@
 export const TALK_TRACK_QUIET_MS = 8_000;
 export const TALK_TRACK_COOLDOWN_MS = 90_000;
 export const TALK_TRACK_MIN_NEW_CHARS = 48;
+// Three lines of the tip card. Longer replies are cut on a word, not with an ellipsis.
+export const TALK_TRACK_MAX_CHARS = 90;
 
 export function isOtherSpeakerChannel(channel: string | undefined) {
   return channel === "RemoteParty";
@@ -42,8 +44,21 @@ export function parseTalkTrackReply(reply: string) {
     .replace(/\s+/g, " ")
     .trim()
     .replace(/^["']|["']$/g, "");
-  if (!text || /^none\b/i.test(text) || text.length > 160) {
+  if (!text || /^none\b/i.test(text)) {
     return null;
   }
-  return text;
+  const sentence = text.split(/(?<=[.!?])\s+/)[0] ?? text;
+  return fitTalkTrackLine(sentence);
+}
+
+function fitTalkTrackLine(sentence: string) {
+  if (sentence.length <= TALK_TRACK_MAX_CHARS) {
+    return sentence;
+  }
+  const shortened = sentence.slice(0, TALK_TRACK_MAX_CHARS + 1);
+  const boundary = shortened.lastIndexOf(" ");
+  const fitted = (boundary > 40 ? shortened.slice(0, boundary) : shortened)
+    .trim()
+    .replace(/[,:;.-]+$/, "");
+  return fitted.length > 0 ? fitted : null;
 }

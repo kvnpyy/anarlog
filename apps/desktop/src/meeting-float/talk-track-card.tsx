@@ -31,7 +31,7 @@ export function TalkTrackCard({
 
   return (
     <section className={cn([glassClass, "flex items-start gap-2 px-2.5 py-2"])}>
-      <p className="line-clamp-2 min-w-0 flex-1 text-[12px] leading-snug font-medium">
+      <p className="min-w-0 flex-1 text-[13px] leading-snug font-semibold">
         {line || cue}
       </p>
       <DismissButton onDismiss={onDismiss} />
@@ -117,9 +117,9 @@ function IntroCard({
 }
 
 const glassClass = cn([
-  "h-full w-full rounded-[14px] border-[0.5px]",
-  "border-[rgba(31,28,26,0.12)] bg-[rgba(219,217,209,0.72)] text-[rgb(31,28,26)]",
-  "dark:border-[rgba(255,255,255,0.14)] dark:bg-[rgba(110,112,102,0.72)] dark:text-white",
+  "h-full w-full rounded-[14px] border-[0.5px] backdrop-blur-md",
+  "border-[rgba(31,28,26,0.16)] bg-[rgba(219,217,209,0.88)] text-[rgb(20,18,16)]",
+  "dark:border-[rgba(255,255,255,0.18)] dark:bg-[rgba(78,80,72,0.9)] dark:text-white",
 ]);
 
 function DismissButton({ onDismiss }: { onDismiss: () => void }) {

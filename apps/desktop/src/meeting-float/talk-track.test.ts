@@ -66,6 +66,21 @@ describe("parseTalkTrackReply", () => {
       "Want me to confirm the renewal date?",
     );
   });
+
+  it("keeps the first sentence and ends on a word instead of an ellipsis", () => {
+    expect(
+      parseTalkTrackReply(
+        "Confirm the renewal date. Also ask who signs the order.",
+      ),
+    ).toBe("Confirm the renewal date.");
+    const long =
+      "Can you confirm who needs to sign off before procurement sends the renewal and whether legal already reviewed the redlines";
+    const fitted = parseTalkTrackReply(long);
+    expect(fitted).not.toBeNull();
+    expect(fitted!.length).toBeLessThanOrEqual(90);
+    expect(fitted!.endsWith("...")).toBe(false);
+    expect(fitted!.endsWith(" ")).toBe(false);
+  });
 });
 
 describe("speaker channels", () => {

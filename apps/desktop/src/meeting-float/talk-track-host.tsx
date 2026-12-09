@@ -178,9 +178,9 @@ export function TalkTrackHost() {
         const result = await generateText({
           model: languageModel,
           maxRetries: 0,
-          maxOutputTokens: 40,
+          maxOutputTokens: 28,
           system:
-            "You help the person recording a live call. Reply with exactly NONE when nothing important was missed. Otherwise reply with one short sentence they could say to clarify or confirm something they skipped. No quotes or preamble.",
+            "You help the person recording a live call. Reply with exactly NONE when nothing important was missed. Otherwise reply with one sentence of at most 14 words they could say to clarify or confirm something they skipped. No quotes or preamble.",
           prompt: `Other person: ${text}\nPerson recording: ${recorder || "(nothing recent)"}`,
         });
         const line = parseTalkTrackReply(result.text);

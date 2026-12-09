@@ -62,8 +62,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CARGO_PROFILE_RELEASE_DEBUG: line-tables-only
-          APP_VERSION: 0.1.27
-          VITE_APP_VERSION: 0.1.27
+          APP_VERSION: 0.1.28
+          VITE_APP_VERSION: 0.1.28
           VITE_API_URL: https://api.anarlog.so
           VITE_APP_URL: https://anarlog.so
           ACORN_DEFAULT_STT_API_KEY: ${{ secrets.ACORN_DEFAULT_STT_API_KEY }}
@@ -133,6 +133,6 @@ jobs:
           }
       - uses: actions/upload-artifact@v4
         with:
-          name: acorn-windows-0.1.27
+          name: acorn-windows-0.1.28
           path: apps/desktop/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*
           retention-days: 14
