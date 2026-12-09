@@ -7,8 +7,8 @@ export const ACORN_DEFAULT_LLM_PROVIDER_ID = "acorn";
 export const ACORN_DEFAULT_STT_BASE_URL = "https://api.deepgram.com/v1";
 export const ACORN_DEFAULT_STT_MODEL = "nova-3-general";
 export const ACORN_HOSTED_API_KEY = "acorn-hosted";
-export const ACORN_HOSTED_HAIKU_MODEL = "claude-haiku-4-5";
-export const ACORN_HOSTED_SONNET_MODEL = "claude-sonnet-4-5";
+export const ACORN_HOSTED_HAIKU_MODEL = "claude-haiku-5-5";
+export const ACORN_HOSTED_SONNET_MODEL = "claude-sonnet-5-5";
 
 export type AcornDefaultLlmKind = "openai" | "anthropic" | "google";
 

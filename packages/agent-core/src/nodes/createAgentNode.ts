@@ -32,7 +32,7 @@ export function createAgentNode(
 
     let messages = compressedMessages;
     let promptConfig: PromptConfig = {
-      model: "anthropic/claude-opus-4.5",
+      model: "anthropic/claude-opus-5-5",
     };
 
     const hasAIMessages = compressedMessages.some((m) =>

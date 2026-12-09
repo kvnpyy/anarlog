@@ -66,7 +66,7 @@ describe("getDefaultLlmSelection", () => {
       "openai",
       undefined,
       async (provider) =>
-        provider === "openai" ? ["gpt-5.5"] : ["claude-sonnet-4-5"],
+        provider === "openai" ? ["gpt-5.5"] : ["claude-sonnet-5-5"],
     );
 
     expect(selection).toEqual({ provider: "openai", model: "gpt-5.5" });
@@ -82,13 +82,13 @@ describe("getDefaultLlmSelection", () => {
           throw new Error("invalid key");
         }
 
-        return ["claude-sonnet-4-5"];
+        return ["claude-sonnet-5-5"];
       },
     );
 
     expect(selection).toEqual({
       provider: "anthropic",
-      model: "claude-sonnet-4-5",
+      model: "claude-sonnet-5-5",
     });
   });
 

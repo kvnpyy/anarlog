@@ -22,7 +22,7 @@ export function createModel(
   toolsToBind?: Parameters<ChatOpenAI["bindTools"]>[0],
 ) {
   const model = new ChatOpenAI({
-    model: config.model ?? "anthropic/claude-opus-4.5",
+    model: config.model ?? "anthropic/claude-opus-5-5",
     ...(config.temperature !== undefined
       ? { temperature: config.temperature }
       : {}),
