@@ -123,12 +123,12 @@ describe("getLlmProviderStatus", () => {
     });
 
     await expect(free.listModels?.()).resolves.toEqual({
-      models: ["claude-haiku-5-5"],
+      models: ["claude-haiku-4-5"],
       ignored: [],
       metadata: {},
     });
     await expect(pro.listModels?.()).resolves.toEqual({
-      models: ["claude-sonnet-5-5", "claude-haiku-5-5"],
+      models: ["claude-sonnet-5-5", "claude-haiku-4-5"],
       ignored: [],
       metadata: {},
     });

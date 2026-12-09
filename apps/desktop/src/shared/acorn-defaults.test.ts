@@ -49,7 +49,7 @@ describe("Acorn bundled AI defaults", () => {
       llm: true,
     });
     envState.VITE_ACORN_DEFAULT_LLM_KIND = "anthropic";
-    envState.VITE_ACORN_DEFAULT_LLM_MODEL = "claude-sonnet-5-5";
+    envState.VITE_ACORN_DEFAULT_LLM_MODEL = "claude-sonnet-4-5";
 
     expect(getAcornDefaultStt()).toEqual({
       providerId: "deepgram",
@@ -61,7 +61,7 @@ describe("Acorn bundled AI defaults", () => {
       providerId: "acorn",
       kind: "anthropic",
       apiKey: ACORN_HOSTED_API_KEY,
-      model: "claude-sonnet-5-5",
+      model: "claude-sonnet-4-5",
     });
     expect(isAcornHostedApiKey(ACORN_HOSTED_API_KEY)).toBe(true);
 
@@ -101,19 +101,19 @@ describe("Acorn bundled AI defaults", () => {
     });
     expect(
       restrictAcornHostedLlmModels(
-        ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "gpt-4o"],
+        ["claude-opus-4-6", "claude-sonnet-4-6", "claude-haiku-4-5", "gpt-4o"],
         ACORN_HOSTED_SONNET_MODEL,
         false,
       ),
-    ).toEqual(["claude-haiku-5-5"]);
+    ).toEqual(["claude-haiku-4-5"]);
     expect(
       restrictAcornHostedLlmModels(
-        ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "gpt-4o"],
+        ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-4-5", "gpt-4o"],
         ACORN_HOSTED_SONNET_MODEL,
         true,
       ),
-    ).toEqual(["claude-sonnet-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"]);
-    expect(resolveAcornHostedLlmModel("claude-opus-5-5", false)).toBe(
+    ).toEqual(["claude-sonnet-5-5", "claude-sonnet-5-5", "claude-haiku-4-5"]);
+    expect(resolveAcornHostedLlmModel("claude-opus-4-6", false)).toBe(
       ACORN_HOSTED_HAIKU_MODEL,
     );
     expect(resolveAcornHostedLlmModel("claude-sonnet-5-5", false)).toBe(

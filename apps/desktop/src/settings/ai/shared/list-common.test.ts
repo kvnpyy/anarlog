@@ -80,18 +80,19 @@ describe("isOldModel", () => {
 
   test("filters older Claude families without hiding current pinned IDs", () => {
     expect(isOldModel("claude-3-7-sonnet")).toBe(true);
-    expect(isOldModel("anthropic/claude-opus-4.7")).toBe(true);
+    expect(isOldModel("anthropic/claude-opus-4.1")).toBe(true);
+    expect(isOldModel("claude-opus-4-5")).toBe(true);
     expect(isOldModel("claude-sonnet-4-5")).toBe(true);
     expect(isOldModel("claude-sonnet-4-6")).toBe(true);
-    expect(isOldModel("claude-opus-4-8")).toBe(true);
-    expect(isOldModel("claude-haiku-4-5")).toBe(true);
-    expect(isOldModel("claude-haiku-4-5-20251001")).toBe(true);
 
     expect(isOldModel("claude-fable-5")).toBe(false);
     expect(isOldModel("claude-opus-5")).toBe(false);
+    expect(isOldModel("claude-opus-4-8")).toBe(false);
+    expect(isOldModel("claude-opus-4-6")).toBe(false);
     expect(isOldModel("claude-sonnet-5")).toBe(false);
     expect(isOldModel("claude-sonnet-5-5")).toBe(false);
-    expect(isOldModel("claude-haiku-5-5")).toBe(false);
+    expect(isOldModel("claude-haiku-4-5")).toBe(false);
+    expect(isOldModel("claude-haiku-4-5-20251001")).toBe(false);
     expect(isOldModel("claude-sonnet-latest")).toBe(false);
   });
 

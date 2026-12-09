@@ -484,7 +484,7 @@ mod tests {
             "https://api.anthropic.com/v1/messages",
             "POST",
             vec![("x-api-key".into(), ACORN_HOSTED_API_KEY.into())],
-            Some(br#"{"model":"claude-haiku-5-5","messages":[]}"#.to_vec()),
+            Some(br#"{"model":"claude-haiku-4-5","messages":[]}"#.to_vec()),
         )
         .expect("haiku is allowed");
         prepare_hosted_fetch(

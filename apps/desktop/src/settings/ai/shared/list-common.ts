@@ -192,9 +192,14 @@ export const isOldModel = (id: string): boolean => {
   if (/^gpt-5\.[1-3]($|-)/.test(name)) return true;
   if (/^(davinci|babbage|curie|ada)(-|$)/.test(name)) return true;
   if (/^claude-(2|3|instant)/.test(dashedName)) return true;
-  if (/^claude-opus-4($|-)/.test(dashedName)) return true;
+  if (
+    /^claude-opus-4($|-)/.test(dashedName) &&
+    !/^claude-opus-4-[5678]($|-)/.test(dashedName)
+  ) {
+    return true;
+  }
+  if (/^claude-opus-4-5($|-)/.test(dashedName)) return true;
   if (/^claude-sonnet-4($|-)/.test(dashedName)) return true;
-  if (/^claude-haiku-4($|-)/.test(dashedName)) return true;
   if (/^gemini-(1|2)(\.|-)/.test(name)) return true;
   if (/^(open-)?mistral-(7b|nemo)(-|$)/.test(name)) return true;
   if (/^open-mixtral/.test(name)) return true;
