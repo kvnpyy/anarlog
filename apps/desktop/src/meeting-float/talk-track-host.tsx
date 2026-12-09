@@ -16,6 +16,26 @@ import { useLatestRef } from "~/shared/hooks/useLatestRef";
 import { useMountEffect } from "~/shared/hooks/useMountEffect";
 import { listenerStore } from "~/store/zustand/listener/instance";
 
+// The host is mounted with the shell, outside AuthProvider. The model hook
+// throws there, which blanks the whole window. The layout sets this once
+// sign-in context exists.
+let talkTrackModel: ReturnType<typeof useLanguageModel> = null;
+
+export function TalkTrackModelBridge() {
+  const model = useLanguageModel();
+
+  useEffect(() => {
+    talkTrackModel = model;
+    return () => {
+      if (talkTrackModel === model) {
+        talkTrackModel = null;
+      }
+    };
+  }, [model]);
+
+  return null;
+}
+
 const INTRO_SEEN_KEY = "acorn:talk-tracks-intro-seen";
 
 type LiveSegment = {
@@ -27,8 +47,6 @@ type LiveSegment = {
 export function TalkTrackHost() {
   const enabled = useConfigValue("talk_tracks_enabled") !== false;
   const enabledRef = useLatestRef(enabled);
-  const model = useLanguageModel();
-  const modelRef = useLatestRef(model);
   const introOpen = useRef(false);
   const shownTipId = useRef<string | null>(null);
 
@@ -131,7 +149,7 @@ export function TalkTrackHost() {
         enabled: true,
       });
 
-      const languageModel = modelRef.current;
+      const languageModel = talkTrackModel;
       if (!languageModel) {
         return;
       }
