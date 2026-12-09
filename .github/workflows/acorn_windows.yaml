@@ -1,12 +1,31 @@
 on:
   workflow_dispatch:
+    inputs:
+      auth_only:
+        description: Only verify Azure sign-in
+        type: boolean
+        default: false
 
 env:
   TAURI_CONF_PATH: ./src-tauri/tauri.conf.stable.json
   NODE_OPTIONS: "--max-old-space-size=4096"
 
 jobs:
+  azure-auth:
+    if: inputs.auth_only
+    runs-on: windows-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
   build-windows:
+    if: ${{ !inputs.auth_only }}
     runs-on: windows-latest
     permissions:
       contents: read
@@ -78,6 +97,40 @@ jobs:
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      - id: windows-installer
+        name: Locate Windows installer
+        shell: pwsh
+        run: |
+          $bundleDir = "apps/desktop/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis"
+          $installers = @(Get-ChildItem $bundleDir -Filter "*.exe")
+          if ($installers.Count -ne 1) {
+            throw "Expected one NSIS installer in $bundleDir, found $($installers.Count)"
+          }
+          "path=$($installers[0].FullName)" |
+            Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+      - name: Sign Windows installer
+        uses: azure/artifact-signing-action@v2
+        with:
+          endpoint: ${{ vars.AZURE_ARTIFACT_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.AZURE_ARTIFACT_SIGNING_ACCOUNT_NAME }}
+          certificate-profile-name: ${{ vars.AZURE_ARTIFACT_SIGNING_CERTIFICATE_PROFILE_NAME }}
+          files: ${{ steps.windows-installer.outputs.path }}
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+      - name: Sign Windows updater artifact
+        shell: pwsh
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          $installer = "${{ steps.windows-installer.outputs.path }}"
+          $signaturePath = "$installer.sig"
+          Remove-Item $signaturePath -Force -ErrorAction SilentlyContinue
+          pnpm -F desktop tauri signer sign $installer
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path $signaturePath)) {
+            throw "Could not create the Windows updater signature"
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: acorn-windows-0.1.25
