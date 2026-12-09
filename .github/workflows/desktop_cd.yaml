@@ -28,6 +28,9 @@ on:
         type: string
         default: ""
 
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ inputs.channel == 'stable' && 'desktop-stable-release' || format('{0}-{1}-{2}', github.workflow, github.ref, inputs.channel) }}
   cancel-in-progress: ${{ inputs.channel != 'stable' }}
@@ -43,7 +46,7 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           ref: ${{ inputs.candidate_sha || github.sha }}
           lfs: true
@@ -92,7 +95,7 @@ jobs:
     needs: compute-version
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           ref: ${{ inputs.candidate_sha || github.sha }}
       - run: ./scripts/version.sh "./apps/desktop/src-tauri/tauri.conf.json" "${{ needs.compute-version.outputs.version }}"
@@ -142,7 +145,7 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           ref: ${{ inputs.candidate_sha || github.sha }}
           lfs: true
@@ -364,7 +367,7 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           ref: ${{ inputs.candidate_sha || github.sha }}
           lfs: true
@@ -535,7 +538,7 @@ jobs:
           find target/${{ matrix.target }}/release/bundle/appimage target/${{ matrix.target }}/release/bundle/deb \
             -maxdepth 1 -type f -exec cp {} target/release/ \;
         working-directory: ./apps/desktop/src-tauri
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@6f51ac03772840e1079f1c5b35e002f72e38e424 # v4.6.0
         with:
           name: anarlog-${{ inputs.channel }}-linux-${{ matrix.artifact_name }}
           path: |
@@ -581,7 +584,7 @@ jobs:
       id-token: write
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           ref: ${{ inputs.candidate_sha || github.sha }}
           lfs: true
@@ -683,14 +686,14 @@ jobs:
             "${pdbs[@]}"
       - if: ${{ inputs.channel == 'stable' }}
         name: Sign in to Azure
-        uses: azure/login@v3
+        uses: azure/login@a65d910e8af852a8061c627c456678983e180302 # v3.1.1
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
       - if: ${{ inputs.channel == 'stable' }}
         name: Sign Windows binaries
-        uses: azure/artifact-signing-action@v2
+        uses: azure/artifact-signing-action@3ef0c3f06db8db64377a2f1b637d31ae33730bb7 # v2.0.1
         with:
           endpoint: ${{ vars.AZURE_ARTIFACT_SIGNING_ENDPOINT }}
           signing-account-name: ${{ vars.AZURE_ARTIFACT_SIGNING_ACCOUNT_NAME }}
@@ -729,7 +732,7 @@ jobs:
             Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
       - if: ${{ inputs.channel == 'stable' }}
         name: Sign Windows installer
-        uses: azure/artifact-signing-action@v2
+        uses: azure/artifact-signing-action@3ef0c3f06db8db64377a2f1b637d31ae33730bb7 # v2.0.1
         with:
           endpoint: ${{ vars.AZURE_ARTIFACT_SIGNING_ENDPOINT }}
           signing-account-name: ${{ vars.AZURE_ARTIFACT_SIGNING_ACCOUNT_NAME }}
@@ -832,7 +835,7 @@ jobs:
           $destination = "apps/desktop/src-tauri/target/release"
           New-Item -ItemType Directory -Force -Path $destination | Out-Null
           Copy-Item "$source/*" $destination
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@6f51ac03772840e1079f1c5b35e002f72e38e424 # v4.6.0
         with:
           name: anarlog-${{ inputs.channel }}-windows-x64
           path: apps/desktop/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*
@@ -853,7 +856,7 @@ jobs:
     needs: [compute-version, build-macos, build-windows, build-linux]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           ref: ${{ inputs.candidate_sha || github.sha }}
       - id: release
@@ -949,7 +952,7 @@ jobs:
             --cn-version "$CN_VERSION" \
             --cn-asset-id "$CN_ASSET_ID" \
             --cn-sha256 "$CN_SHA256"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@6f51ac03772840e1079f1c5b35e002f72e38e424 # v4.6.0
         with:
           name: desktop-release-provenance-${{ needs.compute-version.outputs.version }}-${{ github.sha }}
           path: release-provenance/manifest.json
