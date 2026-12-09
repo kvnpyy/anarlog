@@ -22,6 +22,7 @@ import {
   DropdownMenuTrigger,
 } from "@anlg/ui/components/ui/dropdown-menu";
 
+import { CopyMeetingItems } from "./copy-menu";
 import { DeleteNote } from "./delete";
 import { ExportModal } from "./export-modal";
 import { Listening } from "./listening";
@@ -162,6 +163,11 @@ export function OverflowButton({
         </DropdownMenuTrigger>
         <DropdownMenuContent variant="app" align="end" className="w-56">
           <AppFloatingPanel className="overflow-hidden p-1">
+            <CopyMeetingItems
+              sessionId={sessionId}
+              currentView={currentView}
+              onInvoked={() => setOpen(false)}
+            />
             <DropdownMenuItem
               onClick={openExportModal}
               className="cursor-pointer"

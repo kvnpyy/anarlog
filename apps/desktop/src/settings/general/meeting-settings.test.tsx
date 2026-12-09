@@ -31,6 +31,7 @@ function renderMeetingSettings({
         autoStartScheduledMeetings={setting(autoStartScheduledMeetings)}
         autoStopMeetings={setting()}
         floatingBar={setting(floatingBar)}
+        talkTracks={setting()}
         meetingDisclosureAutoPost={meetingDisclosureAutoPost}
         captureMeetingChat={captureMeetingChat}
       />,

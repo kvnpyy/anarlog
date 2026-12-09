@@ -28,6 +28,10 @@ Default permissions for the plugin
 - `allow-live-caption-hide`
 - `allow-live-caption-update`
 - `allow-live-caption-current-state`
+- `allow-talk-track-show`
+- `allow-talk-track-hide`
+- `allow-talk-track-update`
+- `allow-talk-track-current-state`
 - `allow-devtools-panel-show`
 - `allow-devtools-panel-hide`
 
@@ -400,6 +404,110 @@ Enables the set_show_app_in_dock command without any pre-configured scope.
 <td>
 
 Denies the set_show_app_in_dock command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`windows:allow-talk-track-current-state`
+
+</td>
+<td>
+
+Enables the talk_track_current_state command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`windows:deny-talk-track-current-state`
+
+</td>
+<td>
+
+Denies the talk_track_current_state command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`windows:allow-talk-track-hide`
+
+</td>
+<td>
+
+Enables the talk_track_hide command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`windows:deny-talk-track-hide`
+
+</td>
+<td>
+
+Denies the talk_track_hide command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`windows:allow-talk-track-show`
+
+</td>
+<td>
+
+Enables the talk_track_show command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`windows:deny-talk-track-show`
+
+</td>
+<td>
+
+Denies the talk_track_show command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`windows:allow-talk-track-update`
+
+</td>
+<td>
+
+Enables the talk_track_update command without any pre-configured scope.
+
+</td>
+</tr>
+
+<tr>
+<td>
+
+`windows:deny-talk-track-update`
+
+</td>
+<td>
+
+Denies the talk_track_update command without any pre-configured scope.
 
 </td>
 </tr>

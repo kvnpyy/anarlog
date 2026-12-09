@@ -89,19 +89,35 @@ async fn check_and_download<R: tauri::Runtime>(
         }
     }
 
+    // A dropped connection is the usual failure: the same outage takes down
+    // other HTTPS calls, and the next 30-minute tick tries again. Retry a
+    // short burst so a blip still lands on this pass, and keep a remaining
+    // transport failure at warn so it does not look like a broken feed.
     // Never install (which restarts the app) or download while a meeting is
-    // being recorded; the next 30-minute tick retries after the meeting.
-    if updater2.meeting_active() {
-        tracing::info!("automatic_update_deferred_meeting_active");
-        return install_at_open;
-    }
-
-    let version = match updater2.check().await {
-        Ok(Some(v)) => v,
-        Ok(None) => return false,
-        Err(e) => {
-            tracing::error!("update_check_failed: {}", e);
+    // being recorded; the next tick retries after the meeting.
+    const CHECK_ATTEMPTS: u32 = 3;
+    let mut attempt = 0;
+    let version = loop {
+        if updater2.meeting_active() {
+            tracing::info!("automatic_update_deferred_meeting_active");
             return install_at_open;
+        }
+
+        attempt += 1;
+        match updater2.check().await {
+            Ok(Some(version)) => break version,
+            Ok(None) => return false,
+            Err(error) if is_transient_check_failure(&error) && attempt < CHECK_ATTEMPTS => {
+                tokio::time::sleep(std::time::Duration::from_secs(2)).await;
+            }
+            Err(error) => {
+                if is_transient_check_failure(&error) {
+                    tracing::warn!("update_check_failed: {}", error);
+                } else {
+                    tracing::error!("update_check_failed: {}", error);
+                }
+                return install_at_open;
+            }
         }
     };
 
@@ -133,6 +149,23 @@ async fn check_and_download<R: tauri::Runtime>(
     true
 }
 
+// Transport and "the endpoint did not return a release" failures are retried
+// by this pass and by the 30-minute tick. A feed the updater cannot parse, or
+// a platform the feed does not list, is a real release problem.
+fn is_transient_check_failure(error: &crate::Error) -> bool {
+    match error {
+        crate::Error::Updater(tauri_plugin_updater::Error::Reqwest(request)) => {
+            request.is_timeout()
+                || request.is_connect()
+                || request.is_request()
+                || request.is_body()
+                || request.is_redirect()
+        }
+        crate::Error::Updater(tauri_plugin_updater::Error::ReleaseNotFound) => true,
+        _ => false,
+    }
+}
+
 #[cfg(test)]
 mod test {
     use super::*;
@@ -152,5 +185,25 @@ mod test {
 
         let content = std::fs::read_to_string(OUTPUT_FILE).unwrap();
         std::fs::write(OUTPUT_FILE, format!("// @ts-nocheck\n{content}")).unwrap();
+    }
+
+    #[test]
+    fn unreachable_feed_is_transient() {
+        let error = crate::Error::Updater(tauri_plugin_updater::Error::ReleaseNotFound);
+        assert!(is_transient_check_failure(&error));
+    }
+
+    #[test]
+    fn missing_platform_is_a_feed_problem() {
+        let error = crate::Error::Updater(tauri_plugin_updater::Error::TargetsNotFound(vec![
+            "darwin-aarch64".to_string(),
+        ]));
+        assert!(!is_transient_check_failure(&error));
+    }
+
+    #[test]
+    fn updater_misconfiguration_is_a_feed_problem() {
+        let error = crate::Error::Updater(tauri_plugin_updater::Error::EmptyEndpoints);
+        assert!(!is_transient_check_failure(&error));
     }
 }

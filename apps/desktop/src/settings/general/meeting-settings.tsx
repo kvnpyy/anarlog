@@ -13,6 +13,7 @@ export function MeetingSettingsView({
   autoStartScheduledMeetings,
   autoStopMeetings,
   floatingBar,
+  talkTracks,
   meetingDisclosureAutoPost,
   captureMeetingChat,
 }: {
@@ -20,6 +21,7 @@ export function MeetingSettingsView({
   autoStartScheduledMeetings: SettingItem;
   autoStopMeetings: SettingItem;
   floatingBar: SettingItem;
+  talkTracks: SettingItem;
   meetingDisclosureAutoPost: SettingItem;
   captureMeetingChat: SettingItem;
 }) {
@@ -85,6 +87,16 @@ export function MeetingSettingsView({
         description={<Trans>Control listening without reopening Acorn.</Trans>}
         checked={floatingBar.value}
         onChange={floatingBar.onChange}
+      />
+      <SettingSwitchRow
+        title={<Trans>Show talk tracks</Trans>}
+        description={
+          <Trans>
+            Suggest what to say next. The card stays off screen shares.
+          </Trans>
+        }
+        checked={talkTracks.value}
+        onChange={talkTracks.onChange}
       />
     </div>
   );

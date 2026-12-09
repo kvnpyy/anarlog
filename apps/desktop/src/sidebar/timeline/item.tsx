@@ -12,8 +12,6 @@ import {
   useState,
 } from "react";
 
-import { commands as fsSyncCommands } from "@anlg/plugin-fs-sync";
-import { commands as openerCommands } from "@anlg/plugin-opener2";
 import { DancingSticks } from "@anlg/ui/components/ui/dancing-sticks";
 import { Spinner } from "@anlg/ui/components/ui/spinner";
 import { cn, format, getYear, safeParseDate, TZDate } from "@anlg/utils";
@@ -34,6 +32,7 @@ import { revealLockedNote, setSessionLocked } from "~/lock/notes";
 import { useAppLock } from "~/lock/store";
 import { useDeleteSession } from "~/session/hooks/useDeleteSession";
 import { useIsSessionEnhancing } from "~/session/hooks/useEnhancedNotes";
+import { openMeetingFolder } from "~/session/meeting-files";
 import {
   getOrCreateSessionForEventId,
   preloadSession,
@@ -674,10 +673,7 @@ const SessionItem = memo(
           .authenticate(DEVICE_AUTH_REASON.openApp);
         if (!ok) return;
       }
-      const result = await fsSyncCommands.sessionDir(sessionId);
-      if (result.status === "ok") {
-        await openerCommands.openPath(result.data, null);
-      }
+      await openMeetingFolder(sessionId);
     }, [noteLocked, sessionId]);
 
     const contextMenu = useMemo(() => {

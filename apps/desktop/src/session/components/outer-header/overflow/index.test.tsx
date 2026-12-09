@@ -83,6 +83,10 @@ vi.mock("./delete", () => ({
   DeleteNote: () => <button type="button">Delete note</button>,
 }));
 
+vi.mock("./copy-menu", () => ({
+  CopyMeetingItems: () => null,
+}));
+
 vi.mock("./export-modal", () => ({
   ExportModal: exportModalMock,
 }));

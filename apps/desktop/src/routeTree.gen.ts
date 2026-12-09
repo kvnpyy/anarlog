@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteRouteImport } from './routes/app/route'
 import { Route as AppIndexRouteImport } from './routes/app/index'
+import { Route as AppTalkTrackRouteImport } from './routes/app/talk-track'
 import { Route as AppOnboardingRouteImport } from './routes/app/onboarding'
 import { Route as AppLiveCaptionRouteImport } from './routes/app/live-caption'
 import { Route as AppInstructionRouteImport } from './routes/app/instruction'
@@ -28,6 +29,11 @@ const AppRouteRoute = AppRouteRouteImport.update({
 const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppTalkTrackRoute = AppTalkTrackRouteImport.update({
+  id: '/talk-track',
+  path: '/talk-track',
   getParentRoute: () => AppRouteRoute,
 } as any)
 const AppOnboardingRoute = AppOnboardingRouteImport.update({
@@ -78,6 +84,7 @@ export interface FileRoutesByFullPath {
   '/app/instruction': typeof AppInstructionRoute
   '/app/live-caption': typeof AppLiveCaptionRoute
   '/app/onboarding': typeof AppOnboardingRoute
+  '/app/talk-track': typeof AppTalkTrackRoute
   '/app/': typeof AppIndexRoute
   '/app/main': typeof AppMainLayoutRouteWithChildren
   '/app/note/$sessionId': typeof AppNoteSessionIdRoute
@@ -89,6 +96,7 @@ export interface FileRoutesByTo {
   '/app/instruction': typeof AppInstructionRoute
   '/app/live-caption': typeof AppLiveCaptionRoute
   '/app/onboarding': typeof AppOnboardingRoute
+  '/app/talk-track': typeof AppTalkTrackRoute
   '/app': typeof AppIndexRoute
   '/app/note/$sessionId': typeof AppNoteSessionIdRoute
   '/app/main': typeof AppMainLayoutIndexRoute
@@ -101,6 +109,7 @@ export interface FileRoutesById {
   '/app/instruction': typeof AppInstructionRoute
   '/app/live-caption': typeof AppLiveCaptionRoute
   '/app/onboarding': typeof AppOnboardingRoute
+  '/app/talk-track': typeof AppTalkTrackRoute
   '/app/': typeof AppIndexRoute
   '/app/main/_layout': typeof AppMainLayoutRouteWithChildren
   '/app/note/$sessionId': typeof AppNoteSessionIdRoute
@@ -115,6 +124,7 @@ export interface FileRouteTypes {
     | '/app/instruction'
     | '/app/live-caption'
     | '/app/onboarding'
+    | '/app/talk-track'
     | '/app/'
     | '/app/main'
     | '/app/note/$sessionId'
@@ -126,6 +136,7 @@ export interface FileRouteTypes {
     | '/app/instruction'
     | '/app/live-caption'
     | '/app/onboarding'
+    | '/app/talk-track'
     | '/app'
     | '/app/note/$sessionId'
     | '/app/main'
@@ -137,6 +148,7 @@ export interface FileRouteTypes {
     | '/app/instruction'
     | '/app/live-caption'
     | '/app/onboarding'
+    | '/app/talk-track'
     | '/app/'
     | '/app/main/_layout'
     | '/app/note/$sessionId'
@@ -161,6 +173,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/app/'
       preLoaderRoute: typeof AppIndexRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/app/talk-track': {
+      id: '/app/talk-track'
+      path: '/talk-track'
+      fullPath: '/app/talk-track'
+      preLoaderRoute: typeof AppTalkTrackRouteImport
       parentRoute: typeof AppRouteRoute
     }
     '/app/onboarding': {
@@ -240,6 +259,7 @@ interface AppRouteRouteChildren {
   AppInstructionRoute: typeof AppInstructionRoute
   AppLiveCaptionRoute: typeof AppLiveCaptionRoute
   AppOnboardingRoute: typeof AppOnboardingRoute
+  AppTalkTrackRoute: typeof AppTalkTrackRoute
   AppIndexRoute: typeof AppIndexRoute
   AppMainLayoutRoute: typeof AppMainLayoutRouteWithChildren
   AppNoteSessionIdRoute: typeof AppNoteSessionIdRoute
@@ -251,6 +271,7 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppInstructionRoute: AppInstructionRoute,
   AppLiveCaptionRoute: AppLiveCaptionRoute,
   AppOnboardingRoute: AppOnboardingRoute,
+  AppTalkTrackRoute: AppTalkTrackRoute,
   AppIndexRoute: AppIndexRoute,
   AppMainLayoutRoute: AppMainLayoutRouteWithChildren,
   AppNoteSessionIdRoute: AppNoteSessionIdRoute,

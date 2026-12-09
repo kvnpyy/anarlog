@@ -29,6 +29,11 @@ export const SETTING_DEFINITIONS = {
     path: ["general", "floating_bar_enabled"],
     default: true as boolean,
   },
+  talk_tracks_enabled: {
+    type: "boolean",
+    path: ["general", "talk_tracks_enabled"],
+    default: true as boolean,
+  },
   floating_bar_opacity: {
     type: "number",
     path: ["general", "floating_bar_opacity"],

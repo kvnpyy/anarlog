@@ -276,6 +276,9 @@ fn make_specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             events::FloatingBarOverlayState,
             events::FloatingBarOverlayAmplitude,
             events::LiveCaptionOverlayState,
+            events::TalkTrackOverlayState,
+            events::TalkTrackDismiss,
+            events::TalkTrackEnabled,
             events::FloatingBarSettingsChange,
             events::DevtoolsPanelAction,
         ])
@@ -304,6 +307,10 @@ fn make_specta_builder() -> tauri_specta::Builder<tauri::Wry> {
             commands::live_caption_hide,
             commands::live_caption_update,
             commands::live_caption_current_state,
+            commands::talk_track_show,
+            commands::talk_track_hide,
+            commands::talk_track_update,
+            commands::talk_track_current_state,
             commands::devtools_panel_show,
             commands::devtools_panel_hide,
         ])
@@ -320,6 +327,7 @@ pub fn init() -> tauri::plugin::TauriPlugin<tauri::Wry> {
 
             crate::window::floating_bar::set_app_handle(app.clone());
             crate::window::live_caption::set_app_handle(app.clone());
+            crate::window::talk_track::set_app_handle(app.clone());
 
             #[cfg(target_os = "macos")]
             {

@@ -3,8 +3,6 @@ import { platform } from "@tauri-apps/plugin-os";
 import { format } from "date-fns";
 import { useCallback, useMemo } from "react";
 
-import { commands as fsSyncCommands } from "@anlg/plugin-fs-sync";
-import { commands as openerCommands } from "@anlg/plugin-opener2";
 import { Button } from "@anlg/ui/components/ui/button";
 import {
   AppFloatingPanel,
@@ -16,6 +14,7 @@ import { cn } from "@anlg/utils";
 
 import { toTz, useTimezone } from "~/calendar/hooks";
 import { useDeleteSession } from "~/session/hooks/useDeleteSession";
+import { openMeetingFolder } from "~/session/meeting-files";
 import { getSessionEvent } from "~/session/utils";
 import {
   type MenuItemDef,
@@ -41,10 +40,7 @@ export function SessionChip({
     : null;
 
   const handleShowInFolder = useCallback(async () => {
-    const result = await fsSyncCommands.sessionDir(sessionId);
-    if (result.status === "ok") {
-      await openerCommands.openPath(result.data, null);
-    }
+    await openMeetingFolder(sessionId);
   }, [sessionId]);
 
   const handleDelete = useCallback(() => {

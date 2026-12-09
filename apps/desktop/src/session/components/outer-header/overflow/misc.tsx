@@ -2,20 +2,14 @@ import { CircleNotch, FolderOpen } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
 import { platform } from "@tauri-apps/plugin-os";
 
-import { commands as fsSyncCommands } from "@anlg/plugin-fs-sync";
-import { commands as openerCommands } from "@anlg/plugin-opener2";
 import { DropdownMenuItem } from "@anlg/ui/components/ui/dropdown-menu";
+
+import { openMeetingFolder } from "~/session/meeting-files";
 
 export function ShowInFolder({ sessionId }: { sessionId: string }) {
   const label = platform() === "macos" ? "Show in Finder" : "Show in folder";
   const { mutate, isPending } = useMutation({
-    mutationFn: async () => {
-      const result = await fsSyncCommands.sessionDir(sessionId);
-      if (result.status === "error") {
-        throw new Error(result.error);
-      }
-      await openerCommands.openPath(result.data, null);
-    },
+    mutationFn: () => openMeetingFolder(sessionId),
   });
 
   return (

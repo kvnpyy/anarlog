@@ -198,6 +198,38 @@ async liveCaptionCurrentState() : Promise<Result<LiveCaptionState | null, string
     else return { status: "error", error: e  as any };
 }
 },
+async talkTrackShow() : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("plugin:windows|talk_track_show") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async talkTrackHide() : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("plugin:windows|talk_track_hide") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async talkTrackUpdate(state: TalkTrackState) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("plugin:windows|talk_track_update", { state }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async talkTrackCurrentState() : Promise<Result<TalkTrackState | null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("plugin:windows|talk_track_current_state") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 async devtoolsPanelShow() : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("plugin:windows|devtools_panel_show") };
@@ -229,6 +261,9 @@ floatingBarStop: FloatingBarStop,
 liveCaptionOverlayState: LiveCaptionOverlayState,
 navigate: Navigate,
 openTab: OpenTab,
+talkTrackDismiss: TalkTrackDismiss,
+talkTrackEnabled: TalkTrackEnabled,
+talkTrackOverlayState: TalkTrackOverlayState,
 visibilityEvent: VisibilityEvent,
 webviewHealthCheck: WebviewHealthCheck,
 windowDestroyed: WindowDestroyed
@@ -242,6 +277,9 @@ floatingBarStop: "plugin:windows:floating-bar-stop",
 liveCaptionOverlayState: "plugin:windows:live-caption-overlay-state",
 navigate: "plugin:windows:navigate",
 openTab: "plugin:windows:open-tab",
+talkTrackDismiss: "plugin:windows:talk-track-dismiss",
+talkTrackEnabled: "plugin:windows:talk-track-enabled",
+talkTrackOverlayState: "plugin:windows:talk-track-overlay-state",
 visibilityEvent: "plugin:windows:visibility-event",
 webviewHealthCheck: "plugin:windows:webview-health-check",
 windowDestroyed: "plugin:windows:window-destroyed"
@@ -279,6 +317,11 @@ export type OpenTab = { tab: TabInput }
 export type SessionsState = { view: EditorView | null; autoStart: boolean | null }
 export type SettingsState = { tab: string | null }
 export type TabInput = { type: "sessions"; id: string; state?: SessionsState | null } | { type: "contacts"; state?: ContactsState | null } | { type: "templates"; state?: TemplatesState | null } | { type: "extensions"; state?: ExtensionsState | null } | { type: "humans"; id: string } | { type: "organizations"; id: string } | { type: "folders"; id: string | null } | { type: "empty" } | { type: "extension"; extensionId: string; state?: Partial<{ [key in string]: JsonValue }> | null } | { type: "calendar" } | { type: "changelog"; state: ChangelogState } | { type: "settings"; state?: SettingsState | null } | { type: "onboarding" } | { type: "edit"; requestId: string }
+export type TalkTrackDismiss = Record<string, never>
+export type TalkTrackEnabled = { enabled: boolean }
+export type TalkTrackKind = "intro" | "tip"
+export type TalkTrackOverlayState = { state: TalkTrackState }
+export type TalkTrackState = { kind: TalkTrackKind; cue: string; line: string; enabled: boolean }
 export type TemplatesState = { showHomepage: boolean | null; isWebMode: boolean | null; selectedMineId: string | null; selectedWebIndex: number | null }
 export type VisibilityEvent = { window: AppWindow; visible: boolean }
 export type WebviewHealthCheck = { requestId: string }

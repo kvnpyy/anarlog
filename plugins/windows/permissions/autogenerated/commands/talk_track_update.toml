@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-talk-track-update"
+description = "Enables the talk_track_update command without any pre-configured scope."
+commands.allow = ["talk_track_update"]
+
+[[permission]]
+identifier = "deny-talk-track-update"
+description = "Denies the talk_track_update command without any pre-configured scope."
+commands.deny = ["talk_track_update"]

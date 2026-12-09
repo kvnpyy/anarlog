@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-talk-track-hide"
+description = "Enables the talk_track_hide command without any pre-configured scope."
+commands.allow = ["talk_track_hide"]
+
+[[permission]]
+identifier = "deny-talk-track-hide"
+description = "Denies the talk_track_hide command without any pre-configured scope."
+commands.deny = ["talk_track_hide"]

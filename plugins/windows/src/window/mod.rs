@@ -2,6 +2,7 @@ pub(crate) mod composer;
 pub(crate) mod devtools_panel;
 pub(crate) mod floating_bar;
 pub(crate) mod live_caption;
+pub(crate) mod talk_track;
 mod v1;
 
 pub(crate) fn exclude_from_capture(window: &tauri::WebviewWindow<tauri::Wry>) {

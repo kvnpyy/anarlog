@@ -25,6 +25,7 @@ import {
 import { AppI18nProvider } from "./i18n/provider";
 import { AppLockGate } from "./lock/gate";
 import { FloatingMeetingWindowHost } from "./meeting-float/host";
+import { TalkTrackHost } from "./meeting-float/talk-track-host";
 import { routeTree } from "./routeTree.gen";
 import { EventListeners } from "./services/event-listeners";
 import { TaskManager } from "./services/task-manager";
@@ -122,6 +123,7 @@ function ReadyApp() {
             <App />
             {isMainWindow ? <TaskManager /> : null}
             {isMainWindow ? <FloatingMeetingWindowHost /> : null}
+            {isMainWindow ? <TalkTrackHost /> : null}
             {isMainWindow ? <EventListeners /> : null}
             {isMainWindow ? <TrayScheduleSync /> : null}
             {isMainWindow ? <TrayRecordingSync /> : null}

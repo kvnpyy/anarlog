@@ -165,6 +165,25 @@ export function useSessionTranscripts(sessionId: string): TranscriptRecord[] {
   return sessionId ? data : EMPTY_TRANSCRIPTS;
 }
 
+export async function loadSessionTranscriptRecords(
+  sessionId: string,
+): Promise<TranscriptRecord[]> {
+  if (!sessionId) {
+    return [];
+  }
+
+  const rows = await liveQueryClient.execute<TranscriptSqlRow>(
+    `
+      SELECT ${TRANSCRIPT_COLUMNS}
+      FROM transcripts AS transcript
+      WHERE transcript.session_id = ? AND transcript.deleted_at IS NULL
+      ORDER BY transcript.started_at_ms, transcript.created_at, transcript.id
+    `,
+    [sessionId],
+  );
+  return rows.map(mapTranscriptRow);
+}
+
 export function useTranscript(
   transcriptId: string,
   includePendingDeltas = true,

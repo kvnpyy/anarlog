@@ -25,6 +25,10 @@ permissions = [
     "allow-live-caption-hide",
     "allow-live-caption-update",
     "allow-live-caption-current-state",
+    "allow-talk-track-show",
+    "allow-talk-track-hide",
+    "allow-talk-track-update",
+    "allow-talk-track-current-state",
     "allow-devtools-panel-show",
     "allow-devtools-panel-hide",
 ]

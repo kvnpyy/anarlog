@@ -1,0 +1,13 @@
+# Automatically generated - DO NOT EDIT!
+
+"$schema" = "../../schemas/schema.json"
+
+[[permission]]
+identifier = "allow-talk-track-current-state"
+description = "Enables the talk_track_current_state command without any pre-configured scope."
+commands.allow = ["talk_track_current_state"]
+
+[[permission]]
+identifier = "deny-talk-track-current-state"
+description = "Denies the talk_track_current_state command without any pre-configured scope."
+commands.deny = ["talk_track_current_state"]

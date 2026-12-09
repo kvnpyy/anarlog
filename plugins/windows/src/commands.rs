@@ -448,6 +448,36 @@ pub async fn live_caption_current_state()
 
 #[tauri::command]
 #[specta::specta]
+pub async fn talk_track_show() -> Result<(), String> {
+    crate::window::talk_track::show().map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn talk_track_hide() -> Result<(), String> {
+    crate::window::talk_track::hide().map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn talk_track_update(
+    state: crate::window::talk_track::TalkTrackState,
+) -> Result<(), String> {
+    crate::window::talk_track::update(state).map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+#[tauri::command]
+#[specta::specta]
+pub async fn talk_track_current_state()
+-> Result<Option<crate::window::talk_track::TalkTrackState>, String> {
+    Ok(crate::window::talk_track::current_state())
+}
+
+#[tauri::command]
+#[specta::specta]
 pub async fn devtools_panel_show() -> Result<(), String> {
     crate::window::devtools_panel::show().map_err(|e| e.to_string())?;
     Ok(())

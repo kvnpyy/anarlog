@@ -23,6 +23,10 @@ const COMMANDS: &[&str] = &[
     "live_caption_hide",
     "live_caption_update",
     "live_caption_current_state",
+    "talk_track_show",
+    "talk_track_hide",
+    "talk_track_update",
+    "talk_track_current_state",
     "devtools_panel_show",
     "devtools_panel_hide",
 ];

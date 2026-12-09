@@ -157,6 +157,22 @@ pub struct FloatingBarSettingsChange {
 }
 
 common_event_derives! {
+    pub struct TalkTrackOverlayState {
+        pub state: crate::window::talk_track::TalkTrackState,
+    }
+}
+
+common_event_derives! {
+    pub struct TalkTrackDismiss {}
+}
+
+common_event_derives! {
+    pub struct TalkTrackEnabled {
+        pub enabled: bool,
+    }
+}
+
+common_event_derives! {
     pub struct DevtoolsPanelAction {
         pub action: String,
     }

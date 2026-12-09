@@ -1404,12 +1404,24 @@ msgstr ""
 msgid "Copy recovery key"
 msgstr ""
 
+#: src/session/components/outer-header/overflow/copy-menu.tsx
+msgid "Copy summary"
+msgstr ""
+
 #: src/settings/developers/cloud-api.tsx
 msgid "Copy this key now — it is only shown once."
 msgstr ""
 
 #: src/settings/developers/webhooks.tsx
 msgid "Copy this signing secret now — it is only shown once."
+msgstr ""
+
+#: src/session/components/outer-header/overflow/copy-menu.tsx
+msgid "Copy transcript"
+msgstr ""
+
+#: src/session/components/outer-header/overflow/copy-menu.tsx
+msgid "Copy your notes"
 msgstr ""
 
 #. placeholder {0}: error.message
@@ -1556,6 +1568,18 @@ msgstr ""
 
 #: src/session-sharing/access-management.tsx
 msgid "Could not update this person's access."
+msgstr ""
+
+#: src/session/components/outer-header/overflow/copy-menu.tsx
+msgid "Couldn't copy the notes"
+msgstr ""
+
+#: src/session/components/outer-header/overflow/copy-menu.tsx
+msgid "Couldn't copy the summary"
+msgstr ""
+
+#: src/session/components/outer-header/overflow/copy-menu.tsx
+msgid "Couldn't copy the transcript"
 msgstr ""
 
 #: src/settings/team/index.tsx
@@ -2931,6 +2955,10 @@ msgstr ""
 msgid "Needs setup"
 msgstr ""
 
+#: src/meeting-float/talk-track-card.tsx
+msgid "New"
+msgstr ""
+
 #: src/sidebar/automations.tsx
 msgid "New automation"
 msgstr ""
@@ -3165,6 +3193,10 @@ msgstr ""
 
 #: src/contacts/details.tsx
 msgid "Notes"
+msgstr ""
+
+#: src/session/components/outer-header/overflow/copy-menu.tsx
+msgid "Notes copied to clipboard"
 msgstr ""
 
 #: src/onboarding/index.tsx
@@ -4352,6 +4384,11 @@ msgstr ""
 msgid "Show Sidebar"
 msgstr ""
 
+#: src/meeting-float/talk-track-card.tsx
+#: src/settings/general/meeting-settings.tsx
+msgid "Show talk tracks"
+msgstr ""
+
 #: src/settings/general/timezone.tsx
 msgid "Show the timeline in your preferred timezone."
 msgstr ""
@@ -4670,6 +4707,10 @@ msgstr ""
 msgid "Suggest a Feature"
 msgstr ""
 
+#: src/settings/general/meeting-settings.tsx
+msgid "Suggest what to say next. The card stays off screen shares."
+msgstr ""
+
 #: src/session-sharing/invite-recipients.tsx
 msgid "Suggested attendees"
 msgstr ""
@@ -4685,6 +4726,10 @@ msgstr ""
 #: src/contacts/details.tsx
 #: src/session/components/outer-header/overflow/export-modal.tsx
 msgid "Summary"
+msgstr ""
+
+#: src/session/components/outer-header/overflow/copy-menu.tsx
+msgid "Summary copied to clipboard"
 msgstr ""
 
 #: src/templates/auto-form.tsx
@@ -4795,6 +4840,10 @@ msgstr ""
 
 #: src/session/components/note-input/enhanced/summary-activity.tsx
 msgid "Taking another pass"
+msgstr ""
+
+#: src/meeting-float/talk-track-card.tsx
+msgid "Talk tracks suggest what to say next. They stay off Meet and Zoom shares."
 msgstr ""
 
 #: src/settings/developers/skills.tsx
@@ -4974,6 +5023,10 @@ msgstr ""
 #: src/session/components/outer-header/overflow/export-modal.tsx
 #: src/session/components/outer-header/overflow/index.tsx
 msgid "Transcript"
+msgstr ""
+
+#: src/session/components/outer-header/overflow/copy-menu.tsx
+msgid "Transcript copied to clipboard"
 msgstr ""
 
 #: src/settings/ai/stt/index.tsx

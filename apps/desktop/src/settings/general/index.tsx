@@ -40,6 +40,7 @@ const SETTINGS_FORM_KEYS = [
   "auto_start_scheduled_meetings",
   "auto_stop_meetings",
   "floating_bar_enabled",
+  "talk_tracks_enabled",
   "show_app_in_dock",
   "show_tray_icon",
   "notification_detect",
@@ -64,6 +65,7 @@ function useSettingsForm(storedSettings: StoredSettingValues) {
         settingsValue.auto_start_scheduled_meetings,
       auto_stop_meetings: settingsValue.auto_stop_meetings,
       floating_bar_enabled: settingsValue.floating_bar_enabled,
+      talk_tracks_enabled: settingsValue.talk_tracks_enabled,
       show_app_in_dock: settingsValue.show_app_in_dock,
       show_tray_icon: settingsValue.show_tray_icon,
       notification_detect: settingsValue.notification_detect,
@@ -104,6 +106,7 @@ function useSettingsForm(storedSettings: StoredSettingValues) {
           normalizedValue.auto_start_scheduled_meetings,
         auto_stop_meetings: normalizedValue.auto_stop_meetings,
         floating_bar_enabled: normalizedValue.floating_bar_enabled,
+        talk_tracks_enabled: normalizedValue.talk_tracks_enabled,
         show_app_in_dock: normalizedValue.show_app_in_dock,
         show_tray_icon: normalizedValue.show_tray_icon,
         notification_detect: normalizedValue.notification_detect,
@@ -123,6 +126,7 @@ function useSettingsForm(storedSettings: StoredSettingValues) {
           normalizedValue.auto_start_scheduled_meetings,
         auto_stop_meetings: normalizedValue.auto_stop_meetings,
         floating_bar_enabled: normalizedValue.floating_bar_enabled,
+        talk_tracks_enabled: normalizedValue.talk_tracks_enabled,
         show_app_in_dock: normalizedValue.show_app_in_dock,
         show_tray_icon: normalizedValue.show_tray_icon,
         notification_detect: normalizedValue.notification_detect,
@@ -312,6 +316,11 @@ function SettingsSectionContent({
                   value: values.floating_bar_enabled,
                   onChange: (value) =>
                     submitFieldValue("floating_bar_enabled", value),
+                }}
+                talkTracks={{
+                  value: values.talk_tracks_enabled,
+                  onChange: (value) =>
+                    submitFieldValue("talk_tracks_enabled", value),
                 }}
                 meetingDisclosureAutoPost={{
                   value: values.consent_auto_send_chat,
