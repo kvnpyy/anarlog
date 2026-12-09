@@ -26,7 +26,7 @@ describe("processGenericModels", () => {
 
   test("filters dotted Bedrock model IDs by their model name", () => {
     const result = processGenericModels([
-      { id: "anthropic.claude-opus-4.7" },
+      { id: "anthropic.claude-opus-4.1" },
       { id: "google.gemma-3-27b-it" },
       { id: "anthropic.claude-opus-5" },
     ]);
@@ -36,7 +36,7 @@ describe("processGenericModels", () => {
       "google.gemma-3-27b-it",
     ]);
     expect(result.ignored).toEqual([
-      { id: "anthropic.claude-opus-4.7", reasons: ["old_model"] },
+      { id: "anthropic.claude-opus-4.1", reasons: ["old_model"] },
     ]);
   });
 });

@@ -112,7 +112,7 @@ describe("Acorn bundled AI defaults", () => {
         ACORN_HOSTED_SONNET_MODEL,
         true,
       ),
-    ).toEqual(["claude-sonnet-5-5", "claude-sonnet-5-5", "claude-haiku-4-5"]);
+    ).toEqual(["claude-sonnet-5-5", "claude-haiku-4-5"]);
     expect(resolveAcornHostedLlmModel("claude-opus-4-6", false)).toBe(
       ACORN_HOSTED_HAIKU_MODEL,
     );
