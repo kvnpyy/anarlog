@@ -124,6 +124,10 @@ msgstr ""
 msgid "a month ago"
 msgstr ""
 
+#: src/meeting-float/talk-track-card.tsx
+msgid "A note appears only when you may have missed something to say. It stays off Meet and Zoom shares."
+msgstr ""
+
 #: src/automations/starters.tsx
 msgid "A Slack message with the meeting title and recap."
 msgstr ""
@@ -4840,10 +4844,6 @@ msgstr ""
 
 #: src/session/components/note-input/enhanced/summary-activity.tsx
 msgid "Taking another pass"
-msgstr ""
-
-#: src/meeting-float/talk-track-card.tsx
-msgid "Talk tracks suggest what to say next. They stay off Meet and Zoom shares."
 msgstr ""
 
 #: src/settings/developers/skills.tsx

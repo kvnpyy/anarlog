@@ -7,7 +7,14 @@ import {
   type TalkTrackState,
 } from "@anlg/plugin-windows";
 
-import { isOtherSpeakerChannel, talkTrackForLine } from "./talk-track";
+import {
+  isOtherSpeakerChannel,
+  isRecorderChannel,
+  parseTalkTrackReply,
+  TALK_TRACK_COOLDOWN_MS,
+  TALK_TRACK_QUIET_MS,
+  talkTrackSampleReady,
+} from "./talk-track";
 
 import { useLanguageModel } from "~/ai/hooks/useLLMConnection";
 import { setSettingValue } from "~/settings/queries";
@@ -113,11 +120,110 @@ export function TalkTrackHost() {
       });
     }
 
+    let judgedText = "";
+    let pendingText = "";
+    let pendingRecorder = "";
+    let lastChangeAt = 0;
+    let lastShownAt = 0;
+    let judgeTimer: ReturnType<typeof setTimeout> | null = null;
+    let hideTimer: ReturnType<typeof setTimeout> | null = null;
+    let judgeGeneration = 0;
+
+    const clearJudgeTimer = () => {
+      if (judgeTimer) {
+        clearTimeout(judgeTimer);
+        judgeTimer = null;
+      }
+    };
+
+    const judge = async () => {
+      const languageModel = talkTrackModel;
+      const text = pendingText;
+      const recorder = pendingRecorder;
+      const now = Date.now();
+      if (
+        cancelled ||
+        introOpen.current ||
+        !enabledRef.current ||
+        !languageModel ||
+        !talkTrackSampleReady({
+          text,
+          judgedText,
+          now,
+          lastChangeAt,
+          lastShownAt,
+        })
+      ) {
+        const cooldownLeft =
+          lastShownAt > 0 ? TALK_TRACK_COOLDOWN_MS - (now - lastShownAt) : 0;
+        if (!cancelled && enabledRef.current && cooldownLeft > 0) {
+          judgeTimer = setTimeout(() => {
+            void judge();
+          }, cooldownLeft);
+        } else if (
+          !cancelled &&
+          enabledRef.current &&
+          now - lastChangeAt < TALK_TRACK_QUIET_MS
+        ) {
+          judgeTimer = setTimeout(() => {
+            void judge();
+          }, TALK_TRACK_QUIET_MS);
+        }
+        return;
+      }
+
+      judgedText = text;
+      const generation = ++judgeGeneration;
+      try {
+        const result = await generateText({
+          model: languageModel,
+          maxRetries: 0,
+          maxOutputTokens: 40,
+          system:
+            "You help the person recording a live call. Reply with exactly NONE when nothing important was missed. Otherwise reply with one short sentence they could say to clarify or confirm something they skipped. No quotes or preamble.",
+          prompt: `Other person: ${text}\nPerson recording: ${recorder || "(nothing recent)"}`,
+        });
+        const line = parseTalkTrackReply(result.text);
+        if (
+          !line ||
+          cancelled ||
+          generation !== judgeGeneration ||
+          introOpen.current ||
+          !enabledRef.current
+        ) {
+          return;
+        }
+        lastShownAt = Date.now();
+        shownTipId.current = String(generation);
+        await publish({
+          kind: "tip",
+          cue: "",
+          line,
+          enabled: true,
+        });
+        if (hideTimer) {
+          clearTimeout(hideTimer);
+        }
+        hideTimer = setTimeout(() => {
+          if (shownTipId.current === String(generation)) {
+            shownTipId.current = null;
+            void hide();
+          }
+        }, 18_000);
+      } catch (error) {
+        console.error("[talk-track] failed to judge the call", error);
+      }
+    };
+
     const unsubscribe = listenerStore.subscribe((state) => {
       if (cancelled || introOpen.current || !enabledRef.current) {
         return;
       }
       if (state.live.status !== "active") {
+        clearJudgeTimer();
+        pendingText = "";
+        pendingRecorder = "";
+        judgedText = "";
         if (shownTipId.current) {
           shownTipId.current = null;
           void hide();
@@ -125,62 +231,28 @@ export function TalkTrackHost() {
         return;
       }
 
-      const segment = [...(state.liveSegments as LiveSegment[])]
-        .reverse()
-        .find(
-          (item) =>
-            item.text.trim().length > 0 &&
-            isOtherSpeakerChannel(item.key?.channel),
-        );
-      if (!segment || segment.id === shownTipId.current) {
+      const segments = state.liveSegments as LiveSegment[];
+      const text = transcriptFor(segments, isOtherSpeakerChannel);
+      const recorder = transcriptFor(segments, isRecorderChannel);
+      if (text === pendingText) {
         return;
       }
-
-      const tip = talkTrackForLine(segment.id, segment.text);
-      if (!tip) {
-        return;
-      }
-
-      shownTipId.current = tip.id;
-      publish({
-        kind: "tip",
-        cue: tip.cue,
-        line: tip.line,
-        enabled: true,
-      });
-
-      const languageModel = talkTrackModel;
-      if (!languageModel) {
-        return;
-      }
-
-      void generateText({
-        model: languageModel,
-        maxRetries: 0,
-        maxOutputTokens: 40,
-        system:
-          "Write one short sentence the user can say next on a live call. No quotes or preamble.",
-        prompt: `They just said: ${segment.text}\nSituation: ${tip.cue}`,
-      })
-        .then((result) => {
-          const line = result.text.replace(/\s+/g, " ").trim();
-          if (!line || shownTipId.current !== tip.id || introOpen.current) {
-            return;
-          }
-          publish({
-            kind: "tip",
-            cue: tip.cue,
-            line,
-            enabled: true,
-          });
-        })
-        .catch((error) => {
-          console.error("[talk-track] failed to write a line", error);
-        });
+      pendingText = text;
+      pendingRecorder = recorder;
+      lastChangeAt = Date.now();
+      clearJudgeTimer();
+      judgeTimer = setTimeout(() => {
+        void judge();
+      }, TALK_TRACK_QUIET_MS);
     });
 
     return () => {
       cancelled = true;
+      judgeGeneration += 1;
+      clearJudgeTimer();
+      if (hideTimer) {
+        clearTimeout(hideTimer);
+      }
       unsubscribe();
       unlisteners.forEach((unlisten) => unlisten());
       void hide();
@@ -195,4 +267,18 @@ export function TalkTrackHost() {
   }, [enabled]);
 
   return null;
+}
+
+function transcriptFor(
+  segments: LiveSegment[],
+  include: (channel: string | undefined) => boolean,
+) {
+  return segments
+    .filter(
+      (segment) =>
+        include(segment.key?.channel) && segment.text.trim().length > 0,
+    )
+    .map((segment) => segment.text.replace(/\s+/g, " ").trim())
+    .join(" ")
+    .slice(-700);
 }

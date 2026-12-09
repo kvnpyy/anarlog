@@ -1,60 +1,49 @@
-export type TalkTrackTip = {
-  id: string;
-  cue: string;
-  line: string;
-};
-
-type Cue = {
-  cue: string;
-  line: string;
-  matches: (text: string) => boolean;
-};
-
-const CUES: Cue[] = [
-  {
-    cue: "Price",
-    line: "Agree it's a real cost, then tie it to the outcome they already want.",
-    matches: (text) =>
-      /\b(price|pricing|expensive|cost|budget|too much|cheaper)\b/.test(text),
-  },
-  {
-    cue: "Not yet",
-    line: "Ask what they still need to see before this is an easy yes.",
-    matches: (text) =>
-      /\b(think about it|not sure|maybe later|circle back|get back to you)\b/.test(
-        text,
-      ),
-  },
-  {
-    cue: "Already have one",
-    line: "Ask what that tool still makes them do by hand.",
-    matches: (text) =>
-      /\b(already (have|use|using)|we use|competitor|switch)\b/.test(text),
-  },
-  {
-    cue: "Question",
-    line: "Answer it in one sentence, then ask what would make this useful for them.",
-    matches: (text) => text.includes("?"),
-  },
-];
-
-export function talkTrackForLine(
-  id: string,
-  text: string,
-): TalkTrackTip | null {
-  const normalized = text.replace(/\s+/g, " ").trim().toLowerCase();
-  if (normalized.length < 8) {
-    return null;
-  }
-
-  const cue = CUES.find((candidate) => candidate.matches(normalized));
-  if (!cue) {
-    return null;
-  }
-
-  return { id, cue: cue.cue, line: cue.line };
-}
+export const TALK_TRACK_QUIET_MS = 8_000;
+export const TALK_TRACK_COOLDOWN_MS = 90_000;
+export const TALK_TRACK_MIN_NEW_CHARS = 48;
 
 export function isOtherSpeakerChannel(channel: string | undefined) {
   return channel === "RemoteParty";
+}
+
+export function isRecorderChannel(channel: string | undefined) {
+  return channel === "DirectMic";
+}
+
+// Wait until the other person has paused, and until enough new words have
+// arrived, so a live transcript does not ask for a tip on every partial line.
+export function talkTrackSampleReady({
+  text,
+  judgedText,
+  now,
+  lastChangeAt,
+  lastShownAt,
+}: {
+  text: string;
+  judgedText: string;
+  now: number;
+  lastChangeAt: number;
+  lastShownAt: number;
+}) {
+  if (lastShownAt > 0 && now - lastShownAt < TALK_TRACK_COOLDOWN_MS) {
+    return false;
+  }
+  if (now - lastChangeAt < TALK_TRACK_QUIET_MS) {
+    return false;
+  }
+  const fresh = text.startsWith(judgedText)
+    ? text.slice(judgedText.length)
+    : text;
+  return fresh.replace(/\s+/g, " ").trim().length >= TALK_TRACK_MIN_NEW_CHARS;
+}
+
+export function parseTalkTrackReply(reply: string) {
+  const text = reply
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/^["']|["']$/g, "");
+  if (!text || /^none\b/i.test(text) || text.length > 160) {
+    return null;
+  }
+  return text;
 }

@@ -22,11 +22,13 @@ pub struct TalkTrackState {
 
 pub const WINDOW_LABEL: &str = "talk-track";
 
-const TIP_WIDTH: f64 = 292.0;
-const TIP_HEIGHT: f64 = 132.0;
-const INTRO_WIDTH: f64 = 300.0;
-const INTRO_HEIGHT: f64 = 188.0;
-const MARGIN: f64 = 12.0;
+const TIP_WIDTH: f64 = 232.0;
+const TIP_HEIGHT: f64 = 64.0;
+const INTRO_WIDTH: f64 = 248.0;
+const INTRO_HEIGHT: f64 = 116.0;
+const MARGIN: f64 = 8.0;
+// Compact recording pill: screen margin + height + hover handle + insets, then a gap.
+const BELOW_RECORDING_PILL: f64 = 8.0 + 38.0 + 21.0 + 8.0 + 6.0;
 
 pub fn set_app_handle(app: tauri::AppHandle<tauri::Wry>) {
     let _ = APP.set(app);
@@ -100,7 +102,7 @@ fn ensure_window(
     .visible(false)
     .focused(false)
     .decorations(false)
-    .shadow(true)
+    .shadow(false)
     .resizable(false)
     .maximizable(false)
     .minimizable(false)
@@ -141,7 +143,7 @@ fn place_top_right(
     let origin = work_area.position.to_logical::<f64>(scale);
     let size = work_area.size.to_logical::<f64>(scale);
     let x = origin.x + size.width - width - MARGIN;
-    let y = origin.y + MARGIN;
+    let y = origin.y + BELOW_RECORDING_PILL;
     window.set_position(tauri::Position::Logical(tauri::LogicalPosition::new(x, y)))?;
     Ok(())
 }

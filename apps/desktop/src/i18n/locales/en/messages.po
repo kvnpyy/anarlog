@@ -124,6 +124,10 @@ msgstr "A Markdown file with the note, summary, and transcript."
 msgid "a month ago"
 msgstr "a month ago"
 
+#: src/meeting-float/talk-track-card.tsx
+msgid "A note appears only when you may have missed something to say. It stays off Meet and Zoom shares."
+msgstr "A note appears only when you may have missed something to say. It stays off Meet and Zoom shares."
+
 #: src/automations/starters.tsx
 msgid "A Slack message with the meeting title and recap."
 msgstr "A Slack message with the meeting title and recap."
@@ -4841,10 +4845,6 @@ msgstr "Take the enhanced note with decisions and follow-ups."
 #: src/session/components/note-input/enhanced/summary-activity.tsx
 msgid "Taking another pass"
 msgstr "Taking another pass"
-
-#: src/meeting-float/talk-track-card.tsx
-msgid "Talk tracks suggest what to say next. They stay off Meet and Zoom shares."
-msgstr "Talk tracks suggest what to say next. They stay off Meet and Zoom shares."
 
 #: src/settings/developers/skills.tsx
 msgid "Teach coding agents when and how to use the Acorn CLI and MCP"
