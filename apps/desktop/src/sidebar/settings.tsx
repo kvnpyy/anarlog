@@ -12,6 +12,7 @@ import {
   FileText,
   Gear,
   IdentificationCard,
+  Lifebuoy,
   Lightning,
   type Icon,
   Lock,
@@ -192,6 +193,7 @@ export function SettingsNav() {
         },
         { id: "permissions", label: t`Permissions`, icon: Lock },
         { id: "developers", label: t`Developers`, icon: Code },
+        { id: "support", label: t`Help & Support`, icon: Lifebuoy },
       ],
     },
   ];

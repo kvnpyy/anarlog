@@ -17347,6 +17347,7 @@ dependencies = [
  "tauri-plugin-clipboard-manager",
  "tauri-plugin-dialog",
  "tauri-plugin-misc",
+ "tauri-plugin-shell",
  "tauri-plugin-store2",
  "tauri-plugin-updater2",
  "tauri-plugin-windows",
@@ -17354,6 +17355,7 @@ dependencies = [
  "tokio",
  "tracing",
  "unicode-width 0.2.2",
+ "urlencoding",
 ]
 
 [[package]]

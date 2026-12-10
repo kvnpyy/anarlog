@@ -1,5 +1,6 @@
 mod app_info;
 mod app_new;
+mod help_contact_support;
 mod help_report_bug;
 mod help_suggest_feature;
 mod tray_agenda;
@@ -15,6 +16,7 @@ mod tray_version;
 
 pub use app_info::AppInfo;
 pub use app_new::AppNew;
+pub use help_contact_support::HelpContactSupport;
 pub use help_report_bug::HelpReportBug;
 pub use help_suggest_feature::HelpSuggestFeature;
 pub use tray_agenda::{build_agenda_item, handle_agenda_menu_event};
@@ -86,6 +88,7 @@ menu_items! {
     TrayVersion => TrayVersion,
     AppInfo => AppInfo,
     AppNew => AppNew,
+    HelpContactSupport => HelpContactSupport,
     HelpReportBug => HelpReportBug,
     HelpSuggestFeature => HelpSuggestFeature,
 }

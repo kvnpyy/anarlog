@@ -56,7 +56,8 @@ export type SettingsTab =
   | "dictionary"
   | "transcription"
   | "intelligence"
-  | "todo";
+  | "todo"
+  | "support";
 
 export const normalizeSettingsTab = (
   tab: string | null | undefined,
