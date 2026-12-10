@@ -19,6 +19,7 @@ import { SettingsImports } from "~/settings/imports";
 import { SettingsPrivacy } from "~/settings/privacy";
 import { SettingsPro } from "~/settings/pro";
 import { SettingsProfile } from "~/settings/profile";
+import { SettingsSupport } from "~/settings/support";
 import { SettingsSync } from "~/settings/sync";
 import { SettingsTeam } from "~/settings/team";
 import { StandardContentWrapper } from "~/shared/main";
@@ -93,6 +94,8 @@ function SettingsView({ tab }: { tab: Extract<Tab, { type: "settings" }> }) {
         return <LLM />;
       case "todo":
         return <SettingsTodo />;
+      case "support":
+        return <SettingsSupport />;
       default:
         return <SettingsApp />;
     }

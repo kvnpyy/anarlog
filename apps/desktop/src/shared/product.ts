@@ -3,6 +3,7 @@ export const PRODUCT_TAGLINE = "Local meeting notes. Live Ask.";
 export const PRODUCT_ATTRIBUTION = "Acorn is built on Anarlog (MIT).";
 export const PRODUCT_COPYRIGHT = "Copyright (c) 2023-present Fastrepl, Inc.";
 export const PRODUCT_SITE_URL = "https://useacorn.app";
+export const SUPPORT_EMAIL = "hello@useacorn.app";
 export const LOCAL_ONLY: boolean = true;
 
 export const FREE_AI_WINDOW_DAYS = 30;

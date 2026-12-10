@@ -163,7 +163,7 @@ fn place_top_right(
 
 #[cfg(test)]
 mod tests {
-    use super::{aligned_origin, PILL_HEIGHT, PILL_INSET, PILL_SCREEN_MARGIN, STACK_GAP};
+    use super::{PILL_HEIGHT, PILL_INSET, PILL_SCREEN_MARGIN, STACK_GAP, aligned_origin};
 
     #[test]
     fn shares_the_recording_pills_right_edge_and_sits_just_below_it() {
@@ -177,9 +177,7 @@ mod tests {
         let note_right = x + note_width;
         assert_eq!(note_right, pill_right);
 
-        let pill_bottom = PILL_SCREEN_MARGIN
-            + (PILL_HEIGHT + 21.0 + PILL_INSET * 2.0)
-            - PILL_INSET;
+        let pill_bottom = PILL_SCREEN_MARGIN + (PILL_HEIGHT + 21.0 + PILL_INSET * 2.0) - PILL_INSET;
         assert_eq!(y, pill_bottom + STACK_GAP);
     }
 }

@@ -26,8 +26,8 @@ use crate::{
 #[cfg(target_os = "macos")]
 use crate::menu_items::{AppInfo, AppNew, TrayQuit};
 use crate::menu_items::{
-    MenuItemHandler, TrayCheckUpdate, TrayHide, TrayOpen, TrayQuitCompletely, TraySettings,
-    TrayShowEvents, TrayStart, TrayVersion, build_agenda_item,
+    HelpContactSupport, MenuItemHandler, TrayCheckUpdate, TrayHide, TrayOpen, TrayQuitCompletely,
+    TraySettings, TrayShowEvents, TrayStart, TrayVersion, build_agenda_item,
 };
 use tauri_plugin_store2::Store2PluginExt;
 
@@ -131,8 +131,17 @@ pub fn build_app_menu(app: &AppHandle<tauri::Wry>) -> Result<Menu<tauri::Wry>> {
             &PredefinedMenuItem::close_window(app, None)?,
         ],
     )?;
-    let help_submenu =
-        Submenu::with_id_and_items(app, HELP_SUBMENU_ID, "Help", true, &[&AppInfo::build(app)?])?;
+    let help_submenu = Submenu::with_id_and_items(
+        app,
+        HELP_SUBMENU_ID,
+        "Help",
+        true,
+        &[
+            &HelpContactSupport::build(app)?,
+            &PredefinedMenuItem::separator(app)?,
+            &AppInfo::build(app)?,
+        ],
+    )?;
 
     Menu::with_items(
         app,
