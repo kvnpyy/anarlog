@@ -23,10 +23,11 @@ impl MenuItemHandler for HelpContactSupport {
         let commit = app.misc().get_git_hash();
 
         let subject = urlencoding::encode("Acorn support");
-        let body = urlencoding::encode(&format!(
+        let body_text = format!(
             "\n\n---\nVersion: {}\nOS: {}\nCommit: {}",
             version, platform, commit
-        ));
+        );
+        let body = urlencoding::encode(&body_text);
 
         let mailto_url = format!(
             "mailto:hello@useacorn.app?subject={}&body={}",
