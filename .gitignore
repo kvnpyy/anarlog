@@ -43,3 +43,5 @@ apps/desktop/.acorn-share-resend-key
 .codex-security-artifacts-*/
 .codex-security-work-ledger-*.jsonl
 .claude/launch.json
+
+/images/
