@@ -1357,6 +1357,10 @@ msgstr ""
 msgid "Contact options"
 msgstr ""
 
+#: src/settings/support/index.tsx
+msgid "Contact Support"
+msgstr ""
+
 #: src/sidebar/settings.tsx
 msgid "Contacts"
 msgstr ""
@@ -2253,6 +2257,10 @@ msgstr ""
 msgid "Generating your notes from the transcript. This usually takes a few seconds."
 msgstr ""
 
+#: src/settings/support/index.tsx
+msgid "Get Help"
+msgstr ""
+
 #: src/session/components/note-input/enhanced/config-error.tsx
 msgid "Get Pro"
 msgstr ""
@@ -2318,6 +2326,10 @@ msgstr ""
 
 #: src/main/windows-title-bar.tsx
 msgid "Help"
+msgstr ""
+
+#: src/sidebar/settings.tsx
+msgid "Help & Support"
 msgstr ""
 
 #: src/settings/general/app-settings.tsx
@@ -2955,6 +2967,10 @@ msgstr ""
 msgid "Name, role, and department"
 msgstr ""
 
+#: src/settings/support/index.tsx
+msgid "Need assistance? Contact our support team and we'll get back to you as soon as possible."
+msgstr ""
+
 #: src/settings/automations/workflow-builder.tsx
 msgid "Needs setup"
 msgstr ""
@@ -3494,6 +3510,10 @@ msgstr ""
 
 #: src/settings/general/account.tsx
 msgid "Plans"
+msgstr ""
+
+#: src/settings/support/index.tsx
+msgid "Platform"
 msgstr ""
 
 #: src/session/components/note-input/transcript/renderer/selection-menu.tsx
@@ -4834,6 +4854,10 @@ msgstr ""
 msgid "System audio enabled"
 msgstr ""
 
+#: src/settings/support/index.tsx
+msgid "System Information"
+msgstr ""
+
 #: src/automations/starters.tsx
 msgid "Take the enhanced note with decisions and action items."
 msgstr ""
@@ -4967,6 +4991,10 @@ msgstr ""
 
 #: src/main/sync-status.tsx
 msgid "This device's sync identity does not match your account. Sign in again or check Sync settings."
+msgstr ""
+
+#: src/settings/support/index.tsx
+msgid "This information will be included automatically when you contact support."
 msgstr ""
 
 #: src/session/components/outer-header/index.tsx
@@ -5341,6 +5369,10 @@ msgstr ""
 
 #: src/settings/general/storage/legacy-cleanup.tsx
 msgid "Verifying the SQLite migration status"
+msgstr ""
+
+#: src/settings/support/index.tsx
+msgid "Version"
 msgstr ""
 
 #: src/main/windows-title-bar.tsx

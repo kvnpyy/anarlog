@@ -1357,6 +1357,10 @@ msgstr "Connector"
 msgid "Contact options"
 msgstr "Contact options"
 
+#: src/settings/support/index.tsx
+msgid "Contact Support"
+msgstr "Contact Support"
+
 #: src/sidebar/settings.tsx
 msgid "Contacts"
 msgstr "Contacts"
@@ -2253,6 +2257,10 @@ msgstr "Generating transcript..."
 msgid "Generating your notes from the transcript. This usually takes a few seconds."
 msgstr "Generating your notes from the transcript. This usually takes a few seconds."
 
+#: src/settings/support/index.tsx
+msgid "Get Help"
+msgstr "Get Help"
+
 #: src/session/components/note-input/enhanced/config-error.tsx
 msgid "Get Pro"
 msgstr "Get Pro"
@@ -2319,6 +2327,10 @@ msgstr "Having trouble? Paste the redirect URL"
 #: src/main/windows-title-bar.tsx
 msgid "Help"
 msgstr "Help"
+
+#: src/sidebar/settings.tsx
+msgid "Help & Support"
+msgstr "Help & Support"
 
 #: src/settings/general/app-settings.tsx
 msgid "Help improve Acorn with anonymous usage data."
@@ -2955,6 +2967,10 @@ msgstr "Name"
 msgid "Name, role, and department"
 msgstr "Name, role, and department"
 
+#: src/settings/support/index.tsx
+msgid "Need assistance? Contact our support team and we'll get back to you as soon as possible."
+msgstr "Need assistance? Contact our support team and we'll get back to you as soon as possible."
+
 #: src/settings/automations/workflow-builder.tsx
 msgid "Needs setup"
 msgstr "Needs setup"
@@ -3495,6 +3511,10 @@ msgstr "Plan & Billing"
 #: src/settings/general/account.tsx
 msgid "Plans"
 msgstr "Plans"
+
+#: src/settings/support/index.tsx
+msgid "Platform"
+msgstr "Platform"
 
 #: src/session/components/note-input/transcript/renderer/selection-menu.tsx
 msgid "Play from here"
@@ -4834,6 +4854,10 @@ msgstr "System audio"
 msgid "System audio enabled"
 msgstr "System audio enabled"
 
+#: src/settings/support/index.tsx
+msgid "System Information"
+msgstr "System Information"
+
 #: src/automations/starters.tsx
 msgid "Take the enhanced note with decisions and action items."
 msgstr "Take the enhanced note with decisions and action items."
@@ -4968,6 +4992,10 @@ msgstr "This device will start syncing after you approve it from another signed-
 #: src/main/sync-status.tsx
 msgid "This device's sync identity does not match your account. Sign in again or check Sync settings."
 msgstr "This device's sync identity does not match your account. Sign in again or check Sync settings."
+
+#: src/settings/support/index.tsx
+msgid "This information will be included automatically when you contact support."
+msgstr "This information will be included automatically when you contact support."
 
 #: src/session/components/outer-header/index.tsx
 msgid "This is a prerecorded demo, so your camera stays off. Click Join & record to see Acorn in action."
@@ -5342,6 +5370,10 @@ msgstr "Verify domain"
 #: src/settings/general/storage/legacy-cleanup.tsx
 msgid "Verifying the SQLite migration status"
 msgstr "Verifying the SQLite migration status"
+
+#: src/settings/support/index.tsx
+msgid "Version"
+msgstr "Version"
 
 #: src/main/windows-title-bar.tsx
 msgid "View"
