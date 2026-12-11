@@ -95,10 +95,20 @@ type DeepPartial<T> = {
     : T[K];
 };
 
+function parseLimitOverrides(raw: unknown): DeepPartial<Limits> {
+  // Dashboard and `wrangler dev --var` values arrive as JSON text.
+  if (typeof raw === "string") {
+    try {
+      return parseLimitOverrides(JSON.parse(raw));
+    } catch {
+      return {};
+    }
+  }
+  return (raw && typeof raw === "object" ? raw : {}) as DeepPartial<Limits>;
+}
+
 export function resolveLimits(raw: unknown): Limits {
-  const overrides = (
-    raw && typeof raw === "object" ? raw : {}
-  ) as DeepPartial<Limits>;
+  const overrides = parseLimitOverrides(raw);
   return {
     llm: {
       ...DEFAULT_LIMITS.llm,

@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 
+import { DEFAULT_LIMITS, resolveLimits } from "../src/config";
 import {
   evaluateCharges,
   type LimitRule,
@@ -21,6 +22,20 @@ const dayRule: LimitRule = {
   proLimit: 30,
   unit: "spend",
 };
+
+describe("resolveLimits", () => {
+  it("merges overrides given as an object or as JSON text", () => {
+    expect(resolveLimits({ llm: { freeDailyMicroUsd: 5 } }).llm).toMatchObject({
+      freeDailyMicroUsd: 5,
+      requestsPerMinute: 20,
+    });
+    expect(
+      resolveLimits('{"email":{"perInstallDaily":2}}').email.perInstallDaily,
+    ).toBe(2);
+    expect(resolveLimits("not json")).toEqual(DEFAULT_LIMITS);
+    expect(resolveLimits(undefined)).toEqual(DEFAULT_LIMITS);
+  });
+});
 
 describe("windows", () => {
   it("uses UTC calendar boundaries", () => {
