@@ -19,6 +19,7 @@ import { getRecentLiveTranscriptContext } from "../context/live-transcript-snipp
 import { extractContextRefsFromMessages } from "../context/refs";
 import { CONTEXT_TEXT_FIELD } from "../tools/context-text";
 import type { AnlgUIMessage } from "../types";
+import { chatErrorMessage } from "./error-message";
 import {
   getMeetingIdsFromSearchOutput,
   hasContextText,
@@ -193,6 +194,19 @@ export class CustomChatTransport implements ChatTransport<AnlgUIMessage> {
 
   sendMessages: ChatTransport<AnlgUIMessage>["sendMessages"] = async (
     options,
+  ) => {
+    try {
+      return await this.streamMessages(options);
+    } catch (error) {
+      if (options.abortSignal?.aborted) {
+        throw error;
+      }
+      throw Object.assign(new Error(chatErrorMessage(error)), { cause: error });
+    }
+  };
+
+  private streamMessages = async (
+    options: Parameters<ChatTransport<AnlgUIMessage>["sendMessages"]>[0],
   ) => {
     const cache = new Map<string, string | null>();
     const tools = this.buildHydratingToolSet(cache);
@@ -372,17 +386,7 @@ export class CustomChatTransport implements ChatTransport<AnlgUIMessage> {
         trackAnalyticsEvent("chat_response_failed", {
           failure_stage: "response_stream",
         });
-        if (error instanceof Error) {
-          return `${error.name}: ${error.message}`;
-        }
-        if (isRecord(error) && typeof error.message === "string") {
-          return error.message;
-        }
-        try {
-          return JSON.stringify(error);
-        } catch {
-          return String(error);
-        }
+        return chatErrorMessage(error);
       },
     });
   };
