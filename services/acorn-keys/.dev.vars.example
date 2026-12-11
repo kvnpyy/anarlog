@@ -1,0 +1,6 @@
+# Local development only. Copy to .dev.vars (gitignored) and fill in test keys.
+INSTALL_TOKEN_SECRET=local-dev-install-token-secret
+ANTHROPIC_API_KEY=sk-ant-placeholder
+DEEPGRAM_API_KEY=placeholder
+RESEND_API_KEY=re_placeholder
+GOOGLE_CLIENT_SECRET=placeholder
