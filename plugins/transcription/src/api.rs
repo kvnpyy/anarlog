@@ -53,16 +53,47 @@ pub struct CaptureConfigUpdate {
 
 const ACORN_HOSTED_API_KEY: &str = "acorn-hosted";
 
-fn resolve_hosted_api_key(api_key: String) -> String {
-    if api_key != ACORN_HOSTED_API_KEY {
-        return api_key;
-    }
+/// Acorn's hosted transcription goes through the acorn-keys Worker, which
+/// speaks Deepgram's API and holds the real key. The desktop app sets this
+/// once it has an install token.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AcornHostedStt {
+    pub base_url: String,
+    pub token: Option<String>,
+}
 
-    std::env::var("ACORN_DEFAULT_STT_API_KEY")
-        .ok()
-        .map(|value| value.trim().to_string())
-        .filter(|value| !value.is_empty())
-        .unwrap_or(api_key)
+static ACORN_HOSTED_STT: std::sync::RwLock<Option<AcornHostedStt>> = std::sync::RwLock::new(None);
+
+pub fn set_acorn_hosted_stt(value: Option<AcornHostedStt>) {
+    match ACORN_HOSTED_STT.write() {
+        Ok(mut guard) => *guard = value,
+        Err(poisoned) => *poisoned.into_inner() = value,
+    }
+}
+
+fn resolve_hosted_endpoint(base_url: String, api_key: String) -> (String, String) {
+    let hosted = ACORN_HOSTED_STT
+        .read()
+        .map(|guard| guard.clone())
+        .unwrap_or_else(|poisoned| poisoned.into_inner().clone());
+    resolve_hosted_endpoint_with(hosted.as_ref(), base_url, api_key)
+}
+
+fn resolve_hosted_endpoint_with(
+    hosted: Option<&AcornHostedStt>,
+    base_url: String,
+    api_key: String,
+) -> (String, String) {
+    if api_key != ACORN_HOSTED_API_KEY {
+        return (base_url, api_key);
+    }
+    match hosted {
+        Some(hosted) => (
+            hosted.base_url.clone(),
+            hosted.token.clone().unwrap_or(api_key),
+        ),
+        None => (base_url, api_key),
+    }
 }
 
 #[derive(serde::Serialize, serde::Deserialize, Clone, specta::Type, tauri_specta::Event)]
@@ -201,6 +232,7 @@ impl From<CaptureParams> for listener::actors::SessionParams {
         let transcription_mode = value
             .transcription_mode
             .unwrap_or(listener::TranscriptionMode::Live);
+        let (base_url, api_key) = resolve_hosted_endpoint(value.base_url, value.api_key);
 
         Self {
             session_id: value.session_id,
@@ -208,8 +240,8 @@ impl From<CaptureParams> for listener::actors::SessionParams {
             onboarding: value.onboarding,
             transcription_mode,
             model: value.model,
-            base_url: value.base_url,
-            api_key: resolve_hosted_api_key(value.api_key),
+            base_url,
+            api_key,
             keywords: value.keywords,
             mic_device: value.mic_device,
             participant_human_ids: value.participant_human_ids,
@@ -324,13 +356,14 @@ impl From<listener::SessionDataEvent> for CaptureDataEvent {
 
 impl From<TranscriptionParams> for listener2::BatchParams {
     fn from(value: TranscriptionParams) -> Self {
+        let (base_url, api_key) = resolve_hosted_endpoint(value.base_url, value.api_key);
         Self {
             session_id: value.session_id,
             provider: value.provider,
             file_path: value.file_path,
             model: value.model,
-            base_url: value.base_url,
-            api_key: resolve_hosted_api_key(value.api_key),
+            base_url,
+            api_key,
             languages: value.languages,
             keywords: value.keywords,
             num_speakers: value.num_speakers,
@@ -360,14 +393,56 @@ mod tests {
     }
 
     #[test]
-    fn hosted_placeholder_reads_process_env() {
-        unsafe { std::env::set_var("ACORN_DEFAULT_STT_API_KEY", "dg-hosted") };
+    fn hosted_placeholder_routes_to_the_key_server() {
+        let hosted = super::AcornHostedStt {
+            base_url: "https://keys.useacorn.app/v1/stt/deepgram".into(),
+            token: Some("acn1.install.sig".into()),
+        };
         assert_eq!(
-            super::resolve_hosted_api_key("acorn-hosted".into()),
-            "dg-hosted"
+            super::resolve_hosted_endpoint_with(
+                Some(&hosted),
+                "https://api.deepgram.com/v1".into(),
+                "acorn-hosted".into()
+            ),
+            (
+                "https://keys.useacorn.app/v1/stt/deepgram".to_string(),
+                "acn1.install.sig".to_string()
+            )
         );
-        assert_eq!(super::resolve_hosted_api_key("user-key".into()), "user-key");
-        unsafe { std::env::remove_var("ACORN_DEFAULT_STT_API_KEY") };
+        assert_eq!(
+            super::resolve_hosted_endpoint_with(
+                Some(&hosted),
+                "https://api.deepgram.com/v1".into(),
+                "user-key".into()
+            ),
+            (
+                "https://api.deepgram.com/v1".to_string(),
+                "user-key".to_string()
+            )
+        );
+        assert_eq!(
+            super::resolve_hosted_endpoint_with(
+                None,
+                "https://api.deepgram.com/v1".into(),
+                "acorn-hosted".into()
+            )
+            .1,
+            "acorn-hosted"
+        );
+    }
+
+    #[test]
+    fn hosted_key_server_url_uses_the_deepgram_adapter_in_live_mode() {
+        let params = capture_params(
+            "https://keys.useacorn.app/v1/stt/deepgram",
+            "nova-3-general",
+        );
+
+        assert_eq!(resolved(&params), TranscriptionMode::Live);
+        assert_eq!(
+            owhisper_client::AdapterKind::from_url_and_languages(&params.base_url, &[], None),
+            owhisper_client::AdapterKind::Deepgram
+        );
     }
 
     fn capture_params_with_languages(

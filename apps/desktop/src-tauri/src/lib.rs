@@ -1,4 +1,5 @@
 mod acorn_hosted;
+mod acorn_keyserver;
 mod acorn_pro_invite;
 mod acorn_share;
 mod agent_skills;
@@ -169,7 +170,6 @@ fn create_audio_provider(_bundle_id: &str) -> std::sync::Arc<dyn anlg_audio_actu
 
 pub fn main() {
     startup::apply_linux_webkit_workarounds();
-    acorn_hosted::install_stt_key_into_process_env();
     // Sentry minidump reporting re-execs this binary with --crash-reporter-server.
     // That helper must reach minidump::init instead of the launch lock, or it
     // shows "Acorn is already starting" on every launch and never serves dumps.
@@ -441,6 +441,11 @@ pub fn main() {
         .on_window_event(tauri_plugin_windows::on_window_event)
         .setup(move |app| {
             let app_handle = app.handle().clone();
+
+            acorn_keyserver::init(
+                app_handle.path().app_data_dir().ok(),
+                app_handle.package_info().version.to_string(),
+            );
 
             specta_builder.mount_events(&app_handle);
 

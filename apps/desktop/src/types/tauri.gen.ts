@@ -44,6 +44,10 @@ async getEnv(key: string) : Promise<string> {
 async acornHostedAiStatus() : Promise<AcornHostedAiStatus> {
     return await TAURI_INVOKE("acorn_hosted_ai_status");
 },
+/**
+ * Returns `ok`, `used`, or `invalid`. The key server owns the code list and
+ * marks a code redeemed atomically, so two installs can't both claim it.
+ */
 async acornConsumeProInvite(hash: string) : Promise<Result<string, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("acorn_consume_pro_invite", { hash }) };

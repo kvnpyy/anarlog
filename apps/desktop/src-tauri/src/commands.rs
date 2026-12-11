@@ -60,9 +60,10 @@ pub struct AcornHostedAiStatus {
 #[tauri::command]
 #[specta::specta]
 pub fn acorn_hosted_ai_status() -> AcornHostedAiStatus {
+    let available = crate::acorn_keyserver::configured();
     AcornHostedAiStatus {
-        stt: crate::acorn_hosted::stt_api_key().is_some(),
-        llm: crate::acorn_hosted::llm_api_key().is_some(),
+        stt: available,
+        llm: available,
     }
 }
 
