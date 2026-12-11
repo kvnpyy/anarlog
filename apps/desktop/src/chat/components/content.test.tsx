@@ -455,6 +455,55 @@ describe("ChatContent", () => {
     expect(thinking?.textContent).toContain("Thinking...");
   });
 
+  it("stops thinking when a request ends without an answer", () => {
+    const userMessage = {
+      id: "user-1",
+      role: "user" as const,
+      parts: [{ type: "text" as const, text: "Queued follow-up" }],
+    };
+    const renderWithStatus = (status: "ready" | "submitted") => (
+      <ChatContent
+        sessionId="active-session"
+        messages={status === "ready" ? [] : [userMessage]}
+        sendMessage={vi.fn()}
+        regenerate={vi.fn()}
+        stop={vi.fn()}
+        status={status}
+        model={{} as never}
+        handleSendMessage={vi.fn()}
+        contextEntities={[]}
+        pendingRefs={[]}
+        isSystemPromptReady
+      />
+    );
+    const thinking = () =>
+      document.querySelector("[data-chat-thinking-status]");
+    const { rerender } = render(renderWithStatus("ready"));
+
+    fireEvent.click(screen.getByTestId("chat-input"));
+    expect(thinking()).toBeTruthy();
+
+    rerender(renderWithStatus("submitted"));
+    expect(thinking()).toBeTruthy();
+
+    rerender(
+      <ChatContent
+        sessionId="active-session"
+        messages={[userMessage]}
+        sendMessage={vi.fn()}
+        regenerate={vi.fn()}
+        stop={vi.fn()}
+        status="ready"
+        model={{} as never}
+        handleSendMessage={vi.fn()}
+        contextEntities={[]}
+        pendingRefs={[]}
+        isSystemPromptReady
+      />,
+    );
+    expect(thinking()).toBeNull();
+  });
+
   it("hides empty chat suggestions while the composer sits on the notepad", () => {
     render(
       <ChatContent
