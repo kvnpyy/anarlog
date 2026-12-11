@@ -1,0 +1,18 @@
+{
+  "name": "acorn-keys",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "vitest run",
+    "typecheck": "wrangler types --strict-vars=false && tsc --noEmit",
+    "cf-typegen": "wrangler types --strict-vars=false"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.11.3",
+    "typescript": "~5.8.3",
+    "vitest": "4.1.4",
+    "wrangler": "4.173.1"
+  }
+}

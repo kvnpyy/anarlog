@@ -1183,14 +1183,14 @@ describe("ChatSession", () => {
     expect(mocks.beginCloudsyncActivity).toHaveBeenCalledOnce();
   });
 
-  it("recreates the SDK chat when transport becomes ready", () => {
+  it("keeps the SDK chat and uses the latest transport when it changes", async () => {
     const initialTransport = {
       sendMessages: vi.fn(),
-      reconnectToStream: vi.fn(),
+      reconnectToStream: vi.fn().mockResolvedValue(null),
     };
     const readyTransport = {
       sendMessages: vi.fn(),
-      reconnectToStream: vi.fn(),
+      reconnectToStream: vi.fn().mockResolvedValue(null),
     };
     mocks.transport = initialTransport;
 
@@ -1207,16 +1207,13 @@ describe("ChatSession", () => {
       </ChatSession>,
     );
 
-    expect(mocks.chatInits).toHaveLength(2);
-    expect((mocks.chatInits[0] as { transport: unknown }).transport).not.toBe(
-      initialTransport,
-    );
-    expect((mocks.chatInits[1] as { transport: unknown }).transport).not.toBe(
-      readyTransport,
-    );
-    expect((mocks.chatInits[0] as { transport: unknown }).transport).not.toBe(
-      (mocks.chatInits[1] as { transport: unknown }).transport,
-    );
+    expect(mocks.chatInits).toHaveLength(1);
+    const { transport } = mocks.chatInits[0] as {
+      transport: { reconnectToStream: (options: unknown) => Promise<unknown> };
+    };
+    await transport.reconnectToStream({ chatId: "session-1" });
+    expect(readyTransport.reconnectToStream).toHaveBeenCalledOnce();
+    expect(initialTransport.reconnectToStream).not.toHaveBeenCalled();
   });
 
   it("syncs SDK messages when SQLite rows load later", async () => {

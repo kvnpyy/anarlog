@@ -1,0 +1,84 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "acorn-keys",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-11",
+  "routes": [{ "pattern": "keys.useacorn.app", "custom_domain": true }],
+  "workers_dev": true,
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "traces": { "enabled": true },
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "LIMITER", "class_name": "UsageLimiter" }],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["UsageLimiter"] }],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "acorn-keys",
+      // `wrangler d1 create acorn-keys` prints the real id; paste it here before deploying.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations",
+    },
+  ],
+  "kv_namespaces": [
+    {
+      // Install ids blocked for abuse: `wrangler kv key put --binding REVOKED <install_id> <reason> --remote`.
+      "binding": "REVOKED",
+      // `wrangler kv namespace create REVOKED` prints the real id; paste it here before deploying.
+      "id": "00000000000000000000000000000000",
+    },
+  ],
+  "rules": [{ "type": "Data", "globs": ["**/*.png"], "fallthrough": true }],
+  "vars": {
+    "GOOGLE_CLIENT_ID": "675191343557-ii0ia4pdgv64jrm1vav9nrgf417kpgva.apps.googleusercontent.com",
+    "RESEND_FROM": "Acorn <shares@useacorn.app>",
+    "SHARE_DOWNLOAD_URL": "https://useacorn.app",
+    // Remove once the old deploy key is revoked and the ledger is imported (see README).
+    "LEGACY_INVITE_LEDGER_URL": "https://raw.githubusercontent.com/kvnpyy/acorn-pro-invites/main/redeemed.json",
+    // Spend is micro-USD (1_000_000 = $1). STT is Deepgram-billed seconds.
+    "LIMITS": {
+      "llm": {
+        "allowedModels": {
+          "claude-haiku-4-5": { "inputPerMTok": 1, "outputPerMTok": 5 },
+          "claude-sonnet-5-5": { "inputPerMTok": 3, "outputPerMTok": 15 },
+        },
+        "maxOutputTokens": 8192,
+        "maxRequestBytes": 1500000,
+        "requestsPerMinute": 20,
+        "requestsPerHour": 300,
+        "freeDailyMicroUsd": 1000000,
+        "freeMonthlyMicroUsd": 10000000,
+        "proDailyMicroUsd": 3000000,
+        "proMonthlyMicroUsd": 30000000,
+        "globalDailyMicroUsd": 100000000,
+      },
+      "stt": {
+        "allowedModelPrefixes": ["nova-3", "nova-2"],
+        "maxUploadBytes": 104857600,
+        "connectionsPerHour": 60,
+        "meterChunkSeconds": 60,
+        "freeDailySeconds": 14400,
+        "freeMonthlySeconds": 144000,
+        "proDailySeconds": 28800,
+        "proMonthlySeconds": 288000,
+        "globalDailySeconds": 720000,
+      },
+      "email": { "perInstallDaily": 15, "globalDaily": 90 },
+      "registrations": { "perIpDaily": 10, "globalDaily": 5000 },
+      "invites": { "attemptsPerHour": 10 },
+      "google": { "requestsPerHour": 60 },
+    },
+  },
+  "secrets": {
+    "required": [
+      "INSTALL_TOKEN_SECRET",
+      "ANTHROPIC_API_KEY",
+      "DEEPGRAM_API_KEY",
+      "RESEND_API_KEY",
+      "GOOGLE_CLIENT_SECRET",
+    ],
+  },
+}

@@ -222,16 +222,33 @@ function ChatSessionLifecycle({
   );
   initialMessagesRef.current = persistedVisibleMessages;
 
+  // The transport is rebuilt whenever the model, prompt or settings change,
+  // which can happen mid-request. Recreating the Chat then would orphan the
+  // in-flight request and drop its error, leaving the panel stuck thinking.
+  const latestTransportRef = useRef(transport);
+  latestTransportRef.current = transport;
+  const latestTransport = useMemo<ChatTransport<AnlgUIMessage>>(
+    () => ({
+      sendMessages: (options) =>
+        (latestTransportRef.current ?? unavailableChatTransport).sendMessages(
+          options,
+        ),
+      reconnectToStream: (options) =>
+        (
+          latestTransportRef.current ?? unavailableChatTransport
+        ).reconnectToStream(options),
+    }),
+    [],
+  );
+
   const chat = useMemo(
     () =>
       new Chat<AnlgUIMessage>({
         id: sessionId,
         messages: initialMessagesRef.current,
-        transport: guardChatTransport(
-          transport ?? unavailableChatTransport,
-          chatCloudsyncActivity,
-          { beforeSend: takeTransportPreflight },
-        ),
+        transport: guardChatTransport(latestTransport, chatCloudsyncActivity, {
+          beforeSend: takeTransportPreflight,
+        }),
         onFinish: ({ message, messages, isAbort, isError }) => {
           const currentUserId = latestUserIdRef.current;
           const messageIndex = messages.findIndex((m) => m.id === message.id);
@@ -396,7 +413,7 @@ function ChatSessionLifecycle({
           }
         },
       }),
-    [chatCloudsyncActivity, sessionId, takeTransportPreflight, transport],
+    [chatCloudsyncActivity, latestTransport, sessionId, takeTransportPreflight],
   );
 
   const {

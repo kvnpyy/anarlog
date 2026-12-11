@@ -1,4 +1,3 @@
-import { env } from "~/env";
 import { LOCAL_ONLY } from "~/shared/product";
 import { commands as desktopCommands } from "~/types/tauri.gen";
 
@@ -10,30 +9,14 @@ export const ACORN_HOSTED_API_KEY = "acorn-hosted";
 export const ACORN_HOSTED_HAIKU_MODEL = "claude-haiku-4-5";
 export const ACORN_HOSTED_SONNET_MODEL = "claude-sonnet-5-5";
 
-export type AcornDefaultLlmKind = "openai" | "anthropic" | "google";
+// Hosted Claude requests are built against Anthropic's API with the
+// placeholder key; the native layer sends them to Acorn's key server instead.
+export const ACORN_DEFAULT_LLM_BASE_URL = "https://api.anthropic.com/v1";
 
 type BundledProvider = {
   type: "stt" | "llm";
   base_url: string;
   api_key: string;
-};
-
-const LLM_DEFAULTS: Record<
-  AcornDefaultLlmKind,
-  { baseUrl: string; model: string }
-> = {
-  openai: {
-    baseUrl: "https://api.openai.com/v1",
-    model: "gpt-4o",
-  },
-  anthropic: {
-    baseUrl: "https://api.anthropic.com/v1",
-    model: ACORN_HOSTED_SONNET_MODEL,
-  },
-  google: {
-    baseUrl: "https://generativelanguage.googleapis.com/v1beta",
-    model: "gemini-2.5-flash",
-  },
 };
 
 let hostedStt = false;
@@ -65,10 +48,6 @@ export async function hydrateAcornHostedFromNative(): Promise<void> {
   }
 }
 
-export function getAcornDefaultLlmKind(): AcornDefaultLlmKind {
-  return env.VITE_ACORN_DEFAULT_LLM_KIND ?? "openai";
-}
-
 export function getAcornDefaultStt(): {
   providerId: typeof ACORN_DEFAULT_STT_PROVIDER_ID;
   baseUrl: string;
@@ -89,7 +68,6 @@ export function getAcornDefaultStt(): {
 
 export function getAcornDefaultLlm(): {
   providerId: typeof ACORN_DEFAULT_LLM_PROVIDER_ID;
-  kind: AcornDefaultLlmKind;
   baseUrl: string;
   apiKey: string;
   model: string;
@@ -98,15 +76,11 @@ export function getAcornDefaultLlm(): {
     return null;
   }
 
-  const kind = getAcornDefaultLlmKind();
-  const defaults = LLM_DEFAULTS[kind];
-
   return {
     providerId: ACORN_DEFAULT_LLM_PROVIDER_ID,
-    kind,
-    baseUrl: env.VITE_ACORN_DEFAULT_LLM_BASE_URL?.trim() || defaults.baseUrl,
+    baseUrl: ACORN_DEFAULT_LLM_BASE_URL,
     apiKey: ACORN_HOSTED_API_KEY,
-    model: env.VITE_ACORN_DEFAULT_LLM_MODEL?.trim() || defaults.model,
+    model: ACORN_HOSTED_SONNET_MODEL,
   };
 }
 

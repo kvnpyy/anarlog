@@ -1,0 +1,12 @@
+packages:
+  - "."
+
+allowBuilds:
+  esbuild: true
+  sharp: false
+  workerd: true
+
+# The vitest pool resolves @vitest/* by walking up from the plugin; without this
+# it escapes to the repo root's node_modules and loads a second copy.
+publicHoistPattern:
+  - "@vitest/*"

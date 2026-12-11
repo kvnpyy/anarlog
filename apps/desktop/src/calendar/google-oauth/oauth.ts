@@ -126,7 +126,7 @@ function googleOAuthError(
   }
   if (combined.includes("client_secret")) {
     return new GoogleOAuthError(
-      "Google Calendar is missing its Desktop OAuth client. Rebuild Acorn after the client secret is set.",
+      "Google Calendar sign-in isn’t set up on Acorn’s servers right now. Try again later.",
       code,
     );
   }

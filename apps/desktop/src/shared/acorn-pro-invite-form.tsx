@@ -41,8 +41,12 @@ export function AcornProInviteForm({
       }
       setCode("");
       onRedeemed?.();
-    } catch {
-      setError("Couldn’t apply that invite. Try again.");
+    } catch (error) {
+      setError(
+        error instanceof Error && error.message
+          ? error.message
+          : "Couldn’t apply that invite. Try again.",
+      );
     } finally {
       setPending(false);
     }

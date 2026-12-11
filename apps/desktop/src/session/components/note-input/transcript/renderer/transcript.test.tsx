@@ -75,6 +75,7 @@ describe("RenderTranscript", () => {
     mocks.search = null;
     mocks.useRenderedTranscriptData.mockReturnValue({
       maxSpeakerNumber: undefined,
+      suggestions: [],
       request: createRenderRequest(createSegments(500)),
       segments: createSegments(500),
     });
@@ -120,6 +121,7 @@ describe("RenderTranscript", () => {
     const live = createSegment("live", 1);
     mocks.useRenderedTranscriptData.mockReturnValue({
       maxSpeakerNumber: undefined,
+      suggestions: [],
       request: createRenderRequest([prefix, live]),
       segments: [
         {
@@ -154,6 +156,7 @@ describe("RenderTranscript", () => {
   it("switches back to the persisted renderer after capture stops", () => {
     mocks.useRenderedTranscriptData.mockReturnValue({
       maxSpeakerNumber: undefined,
+      suggestions: [],
       request: createRenderRequest(createSegments(1)),
       segments: createSegments(1),
     });
@@ -184,6 +187,7 @@ describe("RenderTranscript", () => {
   it("uses the volatile persisted fallback before live segments arrive", () => {
     mocks.useRenderedTranscriptData.mockReturnValue({
       maxSpeakerNumber: undefined,
+      suggestions: [],
       request: createRenderRequest(createSegments(1)),
       segments: createSegments(1),
     });
@@ -227,6 +231,7 @@ describe("RenderTranscript", () => {
     request.humans = [{ human_id: "human-1", name: "Ada" }];
     mocks.useRenderedTranscriptData.mockReturnValue({
       maxSpeakerNumber: undefined,
+      suggestions: [],
       request,
       segments: [],
     });
@@ -253,6 +258,7 @@ describe("RenderTranscript", () => {
     const segments = createSegments(10_000);
     mocks.useRenderedTranscriptData.mockReturnValue({
       maxSpeakerNumber: undefined,
+      suggestions: [],
       request: createRenderRequest(segments),
       segments,
     });
@@ -271,6 +277,7 @@ describe("RenderTranscript", () => {
     const segments = createSegments(1_000);
     mocks.useRenderedTranscriptData.mockReturnValue({
       maxSpeakerNumber: undefined,
+      suggestions: [],
       request: createRenderRequest(segments),
       segments,
     });
@@ -297,6 +304,7 @@ describe("RenderTranscript", () => {
     const segments = createSegments(1_000);
     mocks.useRenderedTranscriptData.mockReturnValue({
       maxSpeakerNumber: undefined,
+      suggestions: [],
       request: createRenderRequest(segments),
       segments,
     });
@@ -315,6 +323,7 @@ describe("RenderTranscript", () => {
     const initial = createSegments(500);
     mocks.useRenderedTranscriptData.mockReturnValue({
       maxSpeakerNumber: undefined,
+      suggestions: [],
       request: createRenderRequest(initial),
       segments: initial,
     });
@@ -325,6 +334,7 @@ describe("RenderTranscript", () => {
     const updated = [...initial, createSegment("500", 500)];
     mocks.useRenderedTranscriptData.mockReturnValue({
       maxSpeakerNumber: undefined,
+      suggestions: [],
       request: createRenderRequest(updated),
       segments: updated,
     });

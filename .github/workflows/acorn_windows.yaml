@@ -66,9 +66,8 @@ jobs:
           VITE_APP_VERSION: 0.1.28
           VITE_API_URL: https://api.anarlog.so
           VITE_APP_URL: https://anarlog.so
-          ACORN_DEFAULT_STT_API_KEY: ${{ secrets.ACORN_DEFAULT_STT_API_KEY }}
-          ACORN_DEFAULT_LLM_API_KEY: ${{ secrets.ACORN_DEFAULT_LLM_API_KEY }}
-          GOOGLE_CALENDAR_CLIENT_SECRET: ${{ secrets.GOOGLE_CALENDAR_CLIENT_SECRET }}
+      - run: node scripts/check-no-embedded-secrets.mjs apps/desktop/src-tauri/target/x86_64-pc-windows-msvc/release/anarlog.exe
+        shell: bash
       - uses: azure/login@v3
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}

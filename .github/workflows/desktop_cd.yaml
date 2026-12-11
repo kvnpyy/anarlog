@@ -204,15 +204,13 @@ jobs:
           APPLE_SIGNING_IDENTITY: ${{ steps.apple-cert.outputs.cert-id }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-          ACORN_DEFAULT_STT_API_KEY: ${{ secrets.ACORN_DEFAULT_STT_API_KEY }}
-          ACORN_DEFAULT_LLM_API_KEY: ${{ secrets.ACORN_DEFAULT_LLM_API_KEY }}
-          GOOGLE_CALENDAR_CLIENT_SECRET: ${{ secrets.GOOGLE_CALENDAR_CLIENT_SECRET }}
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
           VITE_APP_URL: "https://anarlog.so"
           VITE_API_URL: "https://api.anarlog.so"
           VITE_PRO_PRODUCT_ID: ${{ secrets.VITE_PRO_PRODUCT_ID }}
           VITE_APP_VERSION: ${{ needs.compute-version.outputs.version }}
+      - run: node scripts/check-no-embedded-secrets.mjs "apps/desktop/src-tauri/target/${{ matrix.target }}/release/anarlog"
       - if: ${{ inputs.channel == 'stable' }}
         id: macos-symbols
         name: Generate and verify macOS debug symbols
@@ -403,15 +401,13 @@ jobs:
           APP_VERSION: ${{ needs.compute-version.outputs.version }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-          ACORN_DEFAULT_STT_API_KEY: ${{ secrets.ACORN_DEFAULT_STT_API_KEY }}
-          ACORN_DEFAULT_LLM_API_KEY: ${{ secrets.ACORN_DEFAULT_LLM_API_KEY }}
-          GOOGLE_CALENDAR_CLIENT_SECRET: ${{ secrets.GOOGLE_CALENDAR_CLIENT_SECRET }}
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
           VITE_APP_URL: https://anarlog.so
           VITE_API_URL: https://api.anarlog.so
           VITE_PRO_PRODUCT_ID: ${{ secrets.VITE_PRO_PRODUCT_ID }}
           VITE_APP_VERSION: ${{ needs.compute-version.outputs.version }}
+      - run: node scripts/check-no-embedded-secrets.mjs "apps/desktop/src-tauri/target/${{ matrix.target }}/release/anarlog"
       - run: node scripts/repack-linux-appimage.mjs "apps/desktop/src-tauri/target/${{ matrix.target }}/release/bundle/appimage"
         env:
           ARCH: ${{ matrix.target == 'aarch64-unknown-linux-gnu' && 'aarch64' || 'x86_64' }}
@@ -627,15 +623,14 @@ jobs:
           APP_VERSION: ${{ needs.compute-version.outputs.version }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-          ACORN_DEFAULT_STT_API_KEY: ${{ secrets.ACORN_DEFAULT_STT_API_KEY }}
-          ACORN_DEFAULT_LLM_API_KEY: ${{ secrets.ACORN_DEFAULT_LLM_API_KEY }}
-          GOOGLE_CALENDAR_CLIENT_SECRET: ${{ secrets.GOOGLE_CALENDAR_CLIENT_SECRET }}
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
           VITE_APP_URL: https://anarlog.so
           VITE_API_URL: https://api.anarlog.so
           VITE_PRO_PRODUCT_ID: ${{ secrets.VITE_PRO_PRODUCT_ID }}
           VITE_APP_VERSION: ${{ needs.compute-version.outputs.version }}
+      - run: node scripts/check-no-embedded-secrets.mjs "apps/desktop/src-tauri/target/x86_64-pc-windows-msvc/release/anarlog.exe"
+        shell: bash
       - if: ${{ inputs.channel == 'stable' }}
         uses: ./.github/actions/sentry_cli
       - if: ${{ inputs.channel == 'stable' }}

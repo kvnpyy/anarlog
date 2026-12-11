@@ -36,6 +36,7 @@ internal
 apps/desktop/.tauri-updater-key
 apps/desktop/.tauri-updater-key.pub
 apps/desktop/.acorn-pro-invites
+# No longer read by the build; still ignored so old local copies stay private.
 apps/desktop/.acorn-pro-invite-deploy-key
 apps/desktop/.acorn-pro-invite-deploy-key.pub
 apps/desktop/.acorn-share-resend-key

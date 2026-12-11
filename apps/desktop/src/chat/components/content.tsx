@@ -210,6 +210,14 @@ export function ChatContent({
     [setQueuedMessages],
   );
 
+  const wasBusyRef = useRef(isBusy);
+  useEffect(() => {
+    if (status === "error" || (wasBusyRef.current && !isBusy)) {
+      setAwaitingReply(false);
+    }
+    wasBusyRef.current = isBusy;
+  }, [isBusy, status]);
+
   useEffect(() => {
     if (isBusy) {
       dequeueInFlightRef.current = false;
@@ -252,12 +260,6 @@ export function ChatContent({
   useEffect(() => {
     setAwaitingReply(false);
   }, [sessionId]);
-
-  useEffect(() => {
-    if (status === "error") {
-      setAwaitingReply(false);
-    }
-  }, [status]);
 
   useEffect(() => {
     const last = messages[messages.length - 1];
