@@ -39,7 +39,6 @@ describe("setAcornProEntitlement", () => {
     mocks.setSettingValues.mockReset().mockResolvedValue(undefined);
     mocks.getAcornDefaultLlm.mockReset().mockReturnValue({
       providerId: "acorn",
-      kind: "anthropic",
       baseUrl: "https://api.anthropic.com/v1",
       apiKey: "acorn-hosted",
       model: ACORN_HOSTED_HAIKU_MODEL,

@@ -17,7 +17,6 @@ vi.mock("~/types/tauri.gen", () => ({
 
 import {
   hashAcornProInviteCode,
-  matchesAcornProInviteHash,
   normalizeAcornProInviteCode,
   redeemAcornProInvite,
 } from "./acorn-pro-invite";
@@ -37,49 +36,49 @@ describe("acorn Pro invite codes", () => {
     );
   });
 
-  it("accepts a hashed invite and rejects unknown codes", async () => {
-    const code = "ACORN-TEST-CODE-0001";
-    const hashes = new Set([await hashAcornProInviteCode(code)]);
-
-    expect(await matchesAcornProInviteHash(code, hashes)).toBe(true);
-    expect(
-      await matchesAcornProInviteHash("acorn-test-code-0001", hashes),
-    ).toBe(true);
-    expect(
-      await matchesAcornProInviteHash("ACORN-NOPE-CODE-0001", hashes),
-    ).toBe(false);
-    expect(await matchesAcornProInviteHash("short", hashes)).toBe(false);
-  });
-
-  it("redeems a valid invite once", async () => {
-    const code = "ACORN-TEST-CODE-0001";
-    const hashes = new Set([await hashAcornProInviteCode(code)]);
-
-    expect(await redeemAcornProInvite(code, false, hashes)).toBe("ok");
-    expect(mocks.setAcornProEntitlement).toHaveBeenCalledWith(true, "invite");
-
-    expect(await redeemAcornProInvite(code, true, hashes)).toBe("already_pro");
-    expect(mocks.setAcornProEntitlement).toHaveBeenCalledTimes(1);
-
-    expect(await redeemAcornProInvite("ACORN-NOPE", false, hashes)).toBe(
-      "invalid",
+  it("sends only the hash of the normalized code to the key server", async () => {
+    expect(await redeemAcornProInvite("acorn-test-code-0001", false)).toBe(
+      "ok",
     );
-    expect(mocks.acornConsumeProInvite).toHaveBeenCalledTimes(1);
+    expect(mocks.acornConsumeProInvite).toHaveBeenCalledWith(
+      await hashAcornProInviteCode("ACORN-TEST-CODE-0001"),
+    );
+    expect(mocks.setAcornProEntitlement).toHaveBeenCalledWith(true, "invite");
   });
 
-  it("rejects a code that was already redeemed", async () => {
-    const code = "ACORN-TEST-CODE-0001";
-    const hashes = new Set([await hashAcornProInviteCode(code)]);
-    mocks.acornConsumeProInvite.mockResolvedValue({
-      status: "ok",
-      data: "used",
-    });
-
-    expect(await redeemAcornProInvite(code, false, hashes)).toBe("used");
+  it("skips the server for short codes and existing Pro", async () => {
+    expect(await redeemAcornProInvite("short", false)).toBe("invalid");
+    expect(await redeemAcornProInvite("ACORN-TEST-CODE-0001", true)).toBe(
+      "already_pro",
+    );
+    expect(mocks.acornConsumeProInvite).not.toHaveBeenCalled();
     expect(mocks.setAcornProEntitlement).not.toHaveBeenCalled();
   });
 
-  it("does not treat the test fixture as a production invite", async () => {
-    expect(await matchesAcornProInviteHash("ACORN-TEST-CODE-0001")).toBe(false);
+  it.each(["used", "invalid"] as const)(
+    "does not grant Pro when the server says %s",
+    async (status) => {
+      mocks.acornConsumeProInvite.mockResolvedValue({
+        status: "ok",
+        data: status,
+      });
+
+      expect(await redeemAcornProInvite("ACORN-TEST-CODE-0001", false)).toBe(
+        status,
+      );
+      expect(mocks.setAcornProEntitlement).not.toHaveBeenCalled();
+    },
+  );
+
+  it("surfaces key server errors", async () => {
+    mocks.acornConsumeProInvite.mockResolvedValue({
+      status: "error",
+      error: "Couldn’t reach Acorn’s servers.",
+    });
+
+    await expect(
+      redeemAcornProInvite("ACORN-TEST-CODE-0001", false),
+    ).rejects.toThrow("Couldn’t reach Acorn’s servers.");
+    expect(mocks.setAcornProEntitlement).not.toHaveBeenCalled();
   });
 });

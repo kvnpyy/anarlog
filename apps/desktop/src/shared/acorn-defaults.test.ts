@@ -1,18 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-
-const envState = vi.hoisted(() => ({
-  VITE_ACORN_DEFAULT_LLM_BASE_URL: undefined as string | undefined,
-  VITE_ACORN_DEFAULT_LLM_MODEL: undefined as string | undefined,
-  VITE_ACORN_DEFAULT_LLM_KIND: undefined as
-    | "openai"
-    | "anthropic"
-    | "google"
-    | undefined,
-}));
-
-vi.mock("~/env", () => ({
-  env: envState,
-}));
+import { afterEach, describe, expect, it } from "vitest";
 
 import {
   ACORN_HOSTED_API_KEY,
@@ -30,13 +16,10 @@ import {
 
 describe("Acorn bundled AI defaults", () => {
   afterEach(() => {
-    envState.VITE_ACORN_DEFAULT_LLM_BASE_URL = undefined;
-    envState.VITE_ACORN_DEFAULT_LLM_MODEL = undefined;
-    envState.VITE_ACORN_DEFAULT_LLM_KIND = undefined;
     hydrateAcornHostedAi({});
   });
 
-  it("does not inject providers when no hosted keys are configured", () => {
+  it("does not inject providers when hosted features are off", () => {
     expect(getAcornDefaultStt()).toBeNull();
     expect(getAcornDefaultLlm()).toBeNull();
     expect(withAcornBundledProviders("stt", {})).toEqual({});
@@ -48,8 +31,6 @@ describe("Acorn bundled AI defaults", () => {
       stt: true,
       llm: true,
     });
-    envState.VITE_ACORN_DEFAULT_LLM_KIND = "anthropic";
-    envState.VITE_ACORN_DEFAULT_LLM_MODEL = "claude-sonnet-4-5";
 
     expect(getAcornDefaultStt()).toEqual({
       providerId: "deepgram",
@@ -57,11 +38,11 @@ describe("Acorn bundled AI defaults", () => {
       apiKey: ACORN_HOSTED_API_KEY,
       model: "nova-3-general",
     });
-    expect(getAcornDefaultLlm()).toMatchObject({
+    expect(getAcornDefaultLlm()).toEqual({
       providerId: "acorn",
-      kind: "anthropic",
+      baseUrl: "https://api.anthropic.com/v1",
       apiKey: ACORN_HOSTED_API_KEY,
-      model: "claude-sonnet-4-5",
+      model: ACORN_HOSTED_SONNET_MODEL,
     });
     expect(isAcornHostedApiKey(ACORN_HOSTED_API_KEY)).toBe(true);
 

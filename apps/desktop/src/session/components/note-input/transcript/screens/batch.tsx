@@ -59,16 +59,38 @@ function isRetryable(error: DegradedError | null) {
   );
 }
 
+// Acorn's key server answers limits and outages with
+// `{"error":{"code","message"}}`, which ends up inside the connect error.
+export function keyServerMessage(message: string): string | null {
+  const start = message.indexOf('{"error":{');
+  if (start === -1) {
+    return null;
+  }
+  const match = /"message":("(?:[^"\\]|\\.)*")/.exec(message.slice(start));
+  if (!match) {
+    return null;
+  }
+  try {
+    const text: unknown = JSON.parse(match[1]);
+    return typeof text === "string" && text ? text.replace(/\.$/, "") : null;
+  } catch {
+    return null;
+  }
+}
+
 function degradedMessage(error: DegradedError): string {
   switch (error.type) {
     case "authentication_failed":
       return `Authentication failed (${error.provider})`;
     case "upstream_unavailable":
-      return error.message;
+      return keyServerMessage(error.message) ?? error.message;
     case "connection_timeout":
       return "Transcription connection timed out";
     case "provider_configuration":
-      return `Transcription provider is misconfigured (${error.provider})`;
+      return (
+        keyServerMessage(error.message) ??
+        `Transcription provider is misconfigured (${error.provider})`
+      );
     case "stream_error":
       return "Transcription stream error";
   }

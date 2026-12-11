@@ -32,7 +32,6 @@ import { useAiProvider } from "~/settings/providers";
 import {
   ACORN_HOSTED_SONNET_MODEL,
   acornHostedLlmTier,
-  getAcornDefaultLlm,
   isAcornHostedApiKey,
   resolveAcornHostedLlmModel,
 } from "~/shared/acorn-defaults";
@@ -381,30 +380,13 @@ const createLanguageModel = (
     }
 
     case "acorn": {
-      const kind = getAcornDefaultLlm()?.kind ?? "openai";
-      if (kind === "anthropic") {
-        const provider = createAnthropic({
-          fetch: tauriFetch,
-          apiKey: conn.apiKey,
-          headers: {
-            "anthropic-version": "2023-06-01",
-            "anthropic-dangerous-direct-browser-access": "true",
-          },
-        });
-        return wrapWithThinkingMiddleware(provider(conn.modelId));
-      }
-      if (kind === "google") {
-        const provider = createGoogleGenerativeAI({
-          fetch: tauriFetch,
-          baseURL: conn.baseUrl,
-          apiKey: conn.apiKey,
-        });
-        return wrapWithThinkingMiddleware(provider(conn.modelId));
-      }
-      const provider = createOpenAI({
+      const provider = createAnthropic({
         fetch: tauriFetch,
-        baseURL: conn.baseUrl,
         apiKey: conn.apiKey,
+        headers: {
+          "anthropic-version": "2023-06-01",
+          "anthropic-dangerous-direct-browser-access": "true",
+        },
       });
       return wrapWithThinkingMiddleware(provider(conn.modelId));
     }
