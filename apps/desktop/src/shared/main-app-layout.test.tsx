@@ -43,6 +43,10 @@ vi.mock("~/enterprise-capture/lifecycle", () => ({
   EnterpriseCaptureSync: () => <div data-testid="enterprise-capture-sync" />,
 }));
 
+vi.mock("~/meeting-float/talk-track-host", () => ({
+  TalkTrackModelBridge: () => null,
+}));
+
 vi.mock("~/session/queries", () => ({
   getOrCreateSessionForEventId: vi.fn(),
 }));

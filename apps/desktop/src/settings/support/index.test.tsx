@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   getVersion: vi.fn(() => Promise.resolve("1.2.3")),
@@ -29,6 +29,8 @@ describe("SettingsSupport", () => {
     vi.clearAllMocks();
   });
 
+  afterEach(cleanup);
+
   it("renders support section with contact button", () => {
     const queryClient = new QueryClient();
 
@@ -42,7 +44,7 @@ describe("SettingsSupport", () => {
     expect(screen.getByText("Contact Support")).toBeTruthy();
   });
 
-  it("opens mailto link with version and platform info when contact button is clicked", () => {
+  it("opens mailto link with version and platform info when contact button is clicked", async () => {
     const queryClient = new QueryClient();
 
     render(
@@ -51,6 +53,7 @@ describe("SettingsSupport", () => {
       </QueryClientProvider>,
     );
 
+    await screen.findByText(/1\.2\.3/);
     const contactButton = screen.getByText("Contact Support");
     fireEvent.click(contactButton);
 
