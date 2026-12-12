@@ -85,6 +85,7 @@
     "screen:default",
     "settings:default",
     "sfx:default",
+    "core:path:default",
     "path2:default",
     "export:default",
     "autostart:default",

@@ -39,6 +39,7 @@ import {
 import { trackAnalyticsEvent } from "~/analytics";
 import { useAudioPlayer } from "~/audio-player";
 import { useAudioTime } from "~/audio-player/provider";
+import { copyTextToClipboard } from "~/session/components/note-input/header-shared";
 import type { Segment } from "~/stt/live-segment";
 import {
   assignTranscriptSpeaker,
@@ -155,7 +156,7 @@ export function TranscriptViewer({
   const handleSelectionAction = useCallback(
     (action: "copy" | "play", selection: TranscriptWordSelection) => {
       if (action === "copy") {
-        void navigator.clipboard.writeText(selection.text);
+        void copyTextToClipboard(selection.text);
         return;
       }
 
