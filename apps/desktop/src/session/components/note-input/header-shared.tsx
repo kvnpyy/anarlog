@@ -1,3 +1,6 @@
+import { isTauri } from "@tauri-apps/api/core";
+import { writeText } from "@tauri-apps/plugin-clipboard-manager";
+
 import { json2md, parseJsonContent } from "@anlg/editor/markdown";
 import { sonnerToast } from "@anlg/ui/components/ui/toast";
 import { cn } from "@anlg/utils";
@@ -145,21 +148,7 @@ export async function copyTextToClipboard(
   },
 ) {
   try {
-    try {
-      await navigator.clipboard.write([
-        new ClipboardItem({
-          "text/plain": new Blob([text], {
-            type: "text/plain",
-          }),
-          "text/markdown": new Blob([text], {
-            type: "text/markdown",
-          }),
-        }),
-      ]);
-    } catch {
-      // Fallback for environments that do not support text/markdown
-      await navigator.clipboard.writeText(text);
-    }
+    await writeClipboardContents(text);
 
     if (messages) {
       sonnerToast.success(messages.success);
@@ -174,5 +163,32 @@ export async function copyTextToClipboard(
     }
 
     return false;
+  }
+}
+
+async function writeClipboardContents(text: string) {
+  if (isTauri()) {
+    // Copy transcript awaits a native render before it can write. The webview
+    // clipboard throws NotAllowedError once that click is no longer a user
+    // gesture, which is the "Couldn't copy the transcript" toast. The clipboard
+    // plugin is allowed on the desktop window and does not need the gesture.
+    await writeText(text);
+    return;
+  }
+
+  try {
+    await navigator.clipboard.write([
+      new ClipboardItem({
+        "text/plain": new Blob([text], {
+          type: "text/plain",
+        }),
+        "text/markdown": new Blob([text], {
+          type: "text/markdown",
+        }),
+      }),
+    ]);
+  } catch {
+    // Fallback for environments that do not support text/markdown
+    await navigator.clipboard.writeText(text);
   }
 }
