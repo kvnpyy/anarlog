@@ -135,3 +135,6 @@ jobs:
           name: acorn-windows-0.1.28
           path: apps/desktop/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*
           retention-days: 14
+      # After the Mac DMG and this Windows artifact are on kvnpyy/acorn-releases,
+      # generate latest.json and run validate-acorn-updater-feed.mjs (see
+      # apps/desktop/src-tauri/scripts/ACORN_RELEASE_UPDATER.md).

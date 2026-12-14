@@ -55,6 +55,10 @@ export function platformFromName(name) {
   return process.arch === "arm64" ? "darwin-aarch64" : "darwin-x86_64";
 }
 
+export function defaultReleaseTag(version) {
+  return version ? `v${version}` : undefined;
+}
+
 export function feedKeysForPlatform(platform) {
   if (platform === "windows-x86_64-nsis") {
     return ["windows-x86_64-nsis", "windows-x86_64"];
@@ -188,8 +192,7 @@ export async function buildFeed({
 
 async function main(argv = process.argv) {
   const version = argValue("--version", argv);
-  const tag =
-    argValue("--tag", argv) ?? (version ? `acorn-v${version}` : undefined);
+  const tag = argValue("--tag", argv) ?? defaultReleaseTag(version);
   const notes = argValue("--notes", argv) ?? "Acorn update";
   const githubRepo = argValue("--repo", argv) ?? "kvnpyy/acorn-releases";
   const artifactDirs = argValues("--artifact-dir", argv).map((directory) =>
