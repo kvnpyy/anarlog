@@ -208,16 +208,15 @@ export function sessionSeriesId(session: {
   seriesId?: string;
   eventJson?: string;
 }): string {
-  const column = session.seriesId?.trim();
-  if (column) {
-    return column;
-  }
-
-  return (
+  const fromEvent =
     getSessionEvent({
       event_json: session.eventJson,
-    })?.recurrence_series_id?.trim() ?? ""
-  );
+    })?.recurrence_series_id?.trim() ?? "";
+  if (fromEvent) {
+    return fromEvent;
+  }
+
+  return session.seriesId?.trim() ?? "";
 }
 
 export function sessionTitleKey(title: string | null | undefined): string {

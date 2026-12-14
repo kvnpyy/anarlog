@@ -394,6 +394,11 @@ pub const APP_MIGRATION_STEPS: &[anlg_db_migrate::MigrationStep] = &[
         scope: anlg_db_migrate::MigrationScope::Plain,
         sql: include_str!("../migrations/20260821140000_session_consent_evidence.sql"),
     },
+    anlg_db_migrate::MigrationStep {
+        id: "20261214120000_repair_duplicate_folder_paths",
+        scope: anlg_db_migrate::MigrationScope::Plain,
+        sql: include_str!("../migrations/20261214120000_repair_duplicate_folder_paths.sql"),
+    },
 ];
 
 pub fn schema() -> anlg_db_migrate::DbSchema {

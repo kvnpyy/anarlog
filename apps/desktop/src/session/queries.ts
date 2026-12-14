@@ -18,6 +18,7 @@ export {
 } from "./queries/creation";
 export {
   assignSessionsToFolder,
+  clearFolderAssignments,
   fileUnfiledSeriesSiblings,
   findFolderPathForSeries,
   listSessionIdsInFolder,
