@@ -1517,6 +1517,10 @@ msgstr ""
 msgid "Could not remove the automation"
 msgstr ""
 
+#: src/sidebar/folders.tsx
+msgid "Could not remove the folder"
+msgstr ""
+
 #: src/sidebar/toast/undo-delete-toast.tsx
 msgid "Could not restore deleted note"
 msgstr ""
@@ -2857,6 +2861,10 @@ msgstr ""
 msgid "Meetings"
 msgstr "Cuộc họp"
 
+#: src/sidebar/folders.tsx
+msgid "Meetings in this folder stay in All notes. Only the folder label is removed."
+msgstr ""
+
 #: src/contacts/organization-details.tsx
 msgid "member"
 msgstr ""
@@ -3785,12 +3793,33 @@ msgstr ""
 msgid "Remove example {0}"
 msgstr ""
 
+#: src/sidebar/folders.tsx
+msgid "Remove folder"
+msgstr ""
+
+#. placeholder {0}: folderToDelete ?? ""
+#: src/sidebar/folders.tsx
+msgid "Remove folder \"{0}\"?"
+msgstr ""
+
+#: src/sidebar/folders.tsx
+msgid "Remove folder…"
+msgstr ""
+
 #: src/contacts/contact-page-header.tsx
 msgid "Remove photo"
 msgstr ""
 
 #: src/settings/todo/github.tsx
 msgid "Remove repository"
+msgstr ""
+
+#: src/sidebar/folders.tsx
+msgid "Removed {cleared} meetings from \"{folderPath}\""
+msgstr ""
+
+#: src/sidebar/folders.tsx
+msgid "Removed 1 meeting from its folder"
 msgstr ""
 
 #: src/settings/team/index.tsx

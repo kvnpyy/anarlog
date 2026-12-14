@@ -33,6 +33,7 @@ import {
   createSession,
   deleteEnhancedNote,
   assignSessionsToFolder,
+  clearFolderAssignments,
   fileUnfiledSeriesSiblings,
   getOrCreateSessionForEventId,
   isSessionEmpty,
@@ -319,6 +320,7 @@ describe("session SQLite operations", () => {
   });
 
   it("assigns several meetings to one folder", async () => {
+    mocks.execute.mockResolvedValueOnce([{ folder_path: "clients" }]);
     mocks.executeTransaction.mockResolvedValueOnce([3]);
 
     await expect(
@@ -331,17 +333,35 @@ describe("session SQLite operations", () => {
     }>;
     expect(statements[0].sql).toContain("folder_path = ?");
     expect(statements[0].params).toEqual([
-      "Clients",
+      "clients",
       expect.any(String),
       "a",
       "b",
     ]);
   });
 
-  it("files unfiled siblings in the same recurring series", async () => {
+  it("clears folder assignments without deleting meetings", async () => {
     mocks.execute.mockResolvedValueOnce([
-      { series_id: "series-1", event_json: "" },
+      { id: "a", folder_path: "Standups" },
+      { id: "b", folder_path: "standups" },
+      { id: "c", folder_path: "Acme" },
     ]);
+    mocks.executeTransaction.mockResolvedValueOnce([2]);
+
+    await expect(clearFolderAssignments("Standups")).resolves.toBe(2);
+
+    const statements = mocks.executeTransaction.mock.calls[0][0] as Array<{
+      sql: string;
+      params: unknown[];
+    }>;
+    expect(statements[0].sql).toContain("folder_path = ''");
+    expect(statements[0].params).toEqual([expect.any(String), "a", "b"]);
+  });
+
+  it("files unfiled siblings in the same recurring series", async () => {
+    mocks.execute
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ series_id: "series-1", event_json: "" }]);
     mocks.executeTransaction.mockResolvedValueOnce([2]);
 
     await expect(

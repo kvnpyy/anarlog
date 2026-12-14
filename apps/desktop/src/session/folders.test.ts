@@ -2,9 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import {
   collectFolderPaths,
+  folderComparisonKey,
   folderDisplayName,
   folderMatchesPath,
+  folderPathsEquivalent,
   normalizeFolderPath,
+  pickCanonicalFolderPath,
 } from "./folders";
 
 describe("folder paths", () => {
@@ -44,5 +47,20 @@ describe("folder paths", () => {
   it("matches a selected folder against stored paths", () => {
     expect(folderMatchesPath("work/meetings", "work")).toBe(true);
     expect(folderMatchesPath("personal", "work")).toBe(false);
+  });
+
+  it("treats folder names as equivalent regardless of casing", () => {
+    expect(folderComparisonKey("Standups")).toBe("standups");
+    expect(folderPathsEquivalent("Standups", "standups")).toBe(true);
+    expect(folderMatchesPath("standups", "Standups")).toBe(true);
+    expect(collectFolderPaths(["Standups", "standups", "Acme"])).toEqual([
+      "Acme",
+      "Standups",
+    ]);
+  });
+
+  it("reuses an existing stored folder path when casing differs", () => {
+    expect(pickCanonicalFolderPath(["standups"], "Standups")).toBe("standups");
+    expect(pickCanonicalFolderPath([], "Clients")).toBe("Clients");
   });
 });

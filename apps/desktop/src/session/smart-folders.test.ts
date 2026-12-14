@@ -385,7 +385,7 @@ describe("suggestSmartFolders", () => {
 });
 
 describe("session series and title keys", () => {
-  it("reads a series id from the session column or event json", () => {
+  it("reads a series id from event json before the session column", () => {
     expect(sessionSeriesId({ seriesId: "series-1", eventJson: "" })).toBe(
       "series-1",
     );
@@ -395,6 +395,42 @@ describe("session series and title keys", () => {
         eventJson: JSON.stringify({ recurrence_series_id: "series-2" }),
       }),
     ).toBe("series-2");
+    expect(
+      sessionSeriesId({
+        seriesId: "instance-event-id",
+        eventJson: JSON.stringify({ recurrence_series_id: "series-recurring" }),
+      }),
+    ).toBe("series-recurring");
+  });
+
+  it("groups recurring instances that only share a series id in event json", () => {
+    const suggestions = suggestSmartFolders(
+      [
+        session({
+          id: "a",
+          title: "Weekly product sync",
+          seriesId: "event-instance-1",
+          eventJson: JSON.stringify({ recurrence_series_id: "series-weekly" }),
+        }),
+        session({
+          id: "b",
+          title: "Weekly product sync",
+          seriesId: "event-instance-2",
+          eventJson: JSON.stringify({ recurrence_series_id: "series-weekly" }),
+        }),
+      ],
+      [],
+      "user-1",
+    );
+
+    expect(suggestions).toEqual([
+      expect.objectContaining({
+        name: "Weekly product sync",
+        reason: "same_series",
+        sessionIds: expect.arrayContaining(["a", "b"]),
+      }),
+    ]);
+    expect(suggestions[0]?.sessionIds).toHaveLength(2);
   });
 
   it("treats untitled notes as having no title key", () => {

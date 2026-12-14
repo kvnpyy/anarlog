@@ -1,9 +1,11 @@
 import { useMemo } from "react";
 
 import {
+  folderComparisonKey,
   folderDisplayName,
   folderMatchesPath,
   normalizeFolderPath,
+  pickCanonicalFolderPath,
 } from "../folders";
 import {
   sessionSeriesId,
@@ -224,6 +226,7 @@ export async function assignSessionsToFolder(
     return 0;
   }
 
+  const resolved = await resolveCanonicalFolderPath(normalized);
   const now = new Date().toISOString();
   const rowsAffected = await enqueueDatabaseWrite("folders:assign", () =>
     executeTransaction([
@@ -234,7 +237,49 @@ export async function assignSessionsToFolder(
           WHERE deleted_at IS NULL
             AND id IN (${ids.map(() => "?").join(", ")})
         `,
-        params: [normalized, now, ...ids],
+        params: [resolved, now, ...ids],
+      },
+    ]),
+  );
+
+  return Number(rowsAffected[0] ?? 0);
+}
+
+export async function clearFolderAssignments(
+  folderPath: string,
+): Promise<number> {
+  const selected = folderDisplayName(folderPath);
+  if (!selected) {
+    return 0;
+  }
+
+  const now = new Date().toISOString();
+  const rows = await liveQueryClient.execute<FolderSessionIdSqlRow>(
+    `
+      SELECT id, folder_path
+      FROM sessions
+      WHERE deleted_at IS NULL
+        AND folder_path != ''
+    `,
+    [],
+  );
+  const ids = rows
+    .filter((row) => folderMatchesPath(row.folder_path, selected))
+    .map((row) => row.id);
+  if (ids.length === 0) {
+    return 0;
+  }
+
+  const rowsAffected = await enqueueDatabaseWrite("folders:clear", () =>
+    executeTransaction([
+      {
+        sql: `
+          UPDATE sessions
+          SET folder_path = '', updated_at = ?
+          WHERE deleted_at IS NULL
+            AND id IN (${ids.map(() => "?").join(", ")})
+        `,
+        params: [now, ...ids],
       },
     ]),
   );
@@ -250,6 +295,8 @@ export async function fileUnfiledSeriesSiblings(
   if (!sessionId || normalized === null || !normalized) {
     return 0;
   }
+
+  const resolved = await resolveCanonicalFolderPath(normalized);
 
   const rows = await liveQueryClient.execute<SeriesIdentitySqlRow>(
     `
@@ -285,7 +332,7 @@ export async function fileUnfiledSeriesSiblings(
               OR json_extract(event_json, '$.recurrence_series_id') = ?
             )
         `,
-        params: [normalized, now, sessionId, seriesId, seriesId],
+        params: [resolved, now, sessionId, seriesId, seriesId],
       },
     ]),
   );
@@ -293,19 +340,46 @@ export async function fileUnfiledSeriesSiblings(
   return Number(rowsAffected[0] ?? 0);
 }
 
+async function resolveCanonicalFolderPath(folderPath: string): Promise<string> {
+  const normalized = normalizeFolderPath(folderPath);
+  if (normalized === null) {
+    return folderPath;
+  }
+
+  const rows = await liveQueryClient.execute<{ folder_path: string }>(
+    `
+      SELECT DISTINCT folder_path
+      FROM sessions
+      WHERE deleted_at IS NULL
+        AND folder_path != ''
+    `,
+    [],
+  );
+  return pickCanonicalFolderPath(
+    rows.map((row) => row.folder_path),
+    normalized,
+  );
+}
+
 function mergeFolderSummaries(rows: FolderSummarySqlRow[]): FolderSummary[] {
-  const counts = new Map<string, number>();
+  const counts = new Map<string, { path: string; count: number }>();
   for (const row of rows) {
     const path = folderDisplayName(row.folder_path);
     if (!path) {
       continue;
     }
-    counts.set(path, (counts.get(path) ?? 0) + Number(row.meeting_count ?? 0));
+    const key = folderComparisonKey(path);
+    const entry = counts.get(key);
+    if (entry) {
+      entry.count += Number(row.meeting_count ?? 0);
+    } else {
+      counts.set(key, { path, count: Number(row.meeting_count ?? 0) });
+    }
   }
 
-  return [...counts.entries()]
-    .map(([path, count]) => ({ path, count }))
-    .sort((left, right) => left.path.localeCompare(right.path));
+  return [...counts.values()].sort((left, right) =>
+    left.path.localeCompare(right.path),
+  );
 }
 
 function mapSmartFolderSessionRow(

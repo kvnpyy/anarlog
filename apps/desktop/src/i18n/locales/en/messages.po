@@ -1517,6 +1517,10 @@ msgstr "Could not publish the desktop edits. Check the latest web copy and try a
 msgid "Could not remove the automation"
 msgstr "Could not remove the automation"
 
+#: src/sidebar/folders.tsx
+msgid "Could not remove the folder"
+msgstr "Could not remove the folder"
+
 #: src/sidebar/toast/undo-delete-toast.tsx
 msgid "Could not restore deleted note"
 msgstr "Could not restore deleted note"
@@ -2857,6 +2861,10 @@ msgstr "Meeting notes sent."
 msgid "Meetings"
 msgstr "Meetings"
 
+#: src/sidebar/folders.tsx
+msgid "Meetings in this folder stay in All notes. Only the folder label is removed."
+msgstr "Meetings in this folder stay in All notes. Only the folder label is removed."
+
 #: src/contacts/organization-details.tsx
 msgid "member"
 msgstr "member"
@@ -3785,6 +3793,19 @@ msgstr "Remove automation"
 msgid "Remove example {0}"
 msgstr "Remove example {0}"
 
+#: src/sidebar/folders.tsx
+msgid "Remove folder"
+msgstr "Remove folder"
+
+#. placeholder {0}: folderToDelete ?? ""
+#: src/sidebar/folders.tsx
+msgid "Remove folder \"{0}\"?"
+msgstr "Remove folder \"{0}\"?"
+
+#: src/sidebar/folders.tsx
+msgid "Remove folder…"
+msgstr "Remove folder…"
+
 #: src/contacts/contact-page-header.tsx
 msgid "Remove photo"
 msgstr "Remove photo"
@@ -3792,6 +3813,14 @@ msgstr "Remove photo"
 #: src/settings/todo/github.tsx
 msgid "Remove repository"
 msgstr "Remove repository"
+
+#: src/sidebar/folders.tsx
+msgid "Removed {cleared} meetings from \"{folderPath}\""
+msgstr "Removed {cleared} meetings from \"{folderPath}\""
+
+#: src/sidebar/folders.tsx
+msgid "Removed 1 meeting from its folder"
+msgstr "Removed 1 meeting from its folder"
 
 #: src/settings/team/index.tsx
 msgid "Rename workspace"
