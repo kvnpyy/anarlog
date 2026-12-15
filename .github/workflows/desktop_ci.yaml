@@ -45,6 +45,7 @@ jobs:
           fetch-depth: 0
       - uses: ./.github/actions/pnpm_install
       - run: pnpm -F ui build
+      - run: node scripts/check-no-desktop-updater-key.mjs
       - run: pnpm -F desktop typecheck
       - run: pnpm -F desktop test
 
