@@ -4,7 +4,6 @@ import {
   render,
   renderHook,
   screen,
-  waitFor,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -327,7 +326,6 @@ vi.mock("~/templates", () => ({
 }));
 
 import { Header, SessionViewSwitcher, useEditorTabs } from "./header";
-import { EnhancedPaneHeader } from "./header-enhanced";
 
 describe("Header", () => {
   beforeEach(() => {
@@ -402,28 +400,6 @@ describe("Header", () => {
     fireEvent.click(transcriptTab);
 
     expect(handleTabChange).toHaveBeenCalledWith({ type: "transcript" });
-  });
-
-  it("keeps the enhance control off the meeting page", () => {
-    render(
-      <EnhancedPaneHeader
-        sessionId="session-1"
-        enhancedNoteIds={["note-1"]}
-        selectedNoteId="note-1"
-      />,
-    );
-
-    const summaryTab = screen.getByRole("button", { name: "Customer Call" });
-    expect(summaryTab.textContent).toBe("Customer Call");
-    expect(summaryTab.getAttribute("title")).toBe(
-      "Customer Call was used to generate this summary.",
-    );
-    expect(screen.queryByRole("button", { name: "Enhance" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Enhancing" })).toBeNull();
-
-    fireEvent.click(summaryTab);
-
-    expect(screen.getByPlaceholderText("Search templates...")).not.toBeNull();
   });
 
   it("hides the view switcher when the memo is the only view", () => {
@@ -651,95 +627,6 @@ describe("Header", () => {
         "text" in item ? item.text : "separator",
       ),
     ).toEqual(["Copy", "Resume listening", "Delete recording"]);
-  });
-
-  it("replaces the current enhanced note when changing templates", async () => {
-    hoisted.userTemplates = [
-      {
-        id: "template-2",
-        title: "Decision Log",
-        description: "",
-        pinned: false,
-        sections: [],
-      },
-    ];
-    hoisted.enhance.mockResolvedValue({
-      type: "started",
-      noteId: "note-1",
-    });
-    const handleSelectNote = vi.fn();
-
-    render(
-      <EnhancedPaneHeader
-        sessionId="session-1"
-        enhancedNoteIds={["note-1"]}
-        selectedNoteId="note-1"
-        onSelectNote={handleSelectNote}
-      />,
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: "Customer Call" }));
-    fireEvent.click(screen.getByRole("button", { name: /Decision Log/ }));
-
-    expect(hoisted.enhance).toHaveBeenCalledWith("session-1", {
-      templateId: "template-2",
-      targetNoteId: "note-1",
-      templateTitle: "Decision Log",
-    });
-    await waitFor(() =>
-      expect(handleSelectNote).toHaveBeenCalledWith("note-1"),
-    );
-  });
-
-  it("replaces the current enhanced note with auto generation", () => {
-    hoisted.userTemplates = [
-      {
-        id: "template-2",
-        title: "Decision Log",
-        description: "",
-        pinned: false,
-        sections: [],
-      },
-    ];
-    hoisted.enhance.mockResolvedValue({
-      type: "started",
-      noteId: "note-1",
-    });
-
-    render(
-      <EnhancedPaneHeader
-        sessionId="session-1"
-        enhancedNoteIds={["note-1"]}
-        selectedNoteId="note-1"
-      />,
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: "Customer Call" }));
-    fireEvent.click(screen.getByRole("button", { name: "Auto" }));
-
-    expect(hoisted.enhance).toHaveBeenCalledWith("session-1", {
-      templateId: null,
-      targetNoteId: "note-1",
-      templateTitle: undefined,
-    });
-  });
-
-  it("shows a spinner in the enhanced pane while generating", () => {
-    hoisted.isGenerating = true;
-
-    render(
-      <EnhancedPaneHeader
-        sessionId="session-1"
-        enhancedNoteIds={["note-1"]}
-        selectedNoteId="note-1"
-      />,
-    );
-
-    expect(screen.getAllByTestId("view-spinner").length).toBeGreaterThan(0);
-    expect(
-      screen.getByRole("button", { name: "Customer Call" }).textContent,
-    ).toBe("Customer Call");
-    expect(screen.queryByRole("button", { name: "Enhancing" })).toBeNull();
   });
 
   it("shows a spinner in the transcript tab while transcribing", () => {

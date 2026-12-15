@@ -101,15 +101,11 @@ export function toggleIgnoredApp({
   let newIgnoredPlatforms: string[];
   let newIncludedPlatforms: string[];
   if (isIgnored) {
-    // if ignored, remove from ignoredPlatforms
-    // additionally, if bundleId is also ignored by default, add it to includedPlatforms as well
     newIgnoredPlatforms = ignoredPlatforms.filter((id) => id !== bundleId);
     newIncludedPlatforms = isIgnoredByDefault
       ? [...includedPlatforms, bundleId]
       : includedPlatforms;
   } else {
-    // if not ignored *and* not a ignored-by-default app, add it to ignoredPlatforms
-    // also remove from includedPlatforms if exists
     newIgnoredPlatforms = isIgnoredByDefault
       ? ignoredPlatforms
       : [...ignoredPlatforms, bundleId];

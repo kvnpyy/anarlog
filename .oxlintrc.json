@@ -18,7 +18,8 @@
     {
       "files": ["apps/desktop/src/**/*.{ts,tsx}"],
       "rules": {
-        "anlg/no-raw-tinybase": "error"
+        "anlg/no-raw-tinybase": "error",
+        "anlg/no-direct-use-effect": "warn"
       }
     }
   ]

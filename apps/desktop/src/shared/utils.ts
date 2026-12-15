@@ -3,10 +3,6 @@ import { getIdentifier } from "@tauri-apps/api/app";
 import { env } from "~/env";
 import { LOCAL_ONLY } from "~/shared/product";
 
-// export * from "../shared/config/configure-pro-settings";
-// export * from "~/sidebar/timeline/utils";
-// export * from "~/stt/segment";
-
 export const id = () => crypto.randomUUID() as string;
 
 export type DesktopScheme = "anarlog" | "anarlog-staging" | "anarlog-dev";

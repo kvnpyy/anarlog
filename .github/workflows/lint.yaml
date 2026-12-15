@@ -22,4 +22,5 @@ jobs:
         with:
           node-version: "22"
       - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: node scripts/check-no-desktop-updater-key.mjs
       - run: pnpm exec oxlint --quiet --format=github apps/desktop/src/

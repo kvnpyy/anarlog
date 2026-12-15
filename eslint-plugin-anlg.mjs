@@ -117,6 +117,60 @@ const noRawTinybase = {
   },
 };
 
+function isAllowedUseEffectFile(filename) {
+  if (!filename) return false;
+  const normalized = filename.replaceAll("\\", "/");
+  if (normalized.endsWith("/useMountEffect.ts")) {
+    return true;
+  }
+  if (/\.test\.(ts|tsx)$/.test(normalized)) {
+    return true;
+  }
+  return false;
+}
+
+const noDirectUseEffect = {
+  meta: {
+    type: "suggestion",
+    docs: {
+      description:
+        "Discourage raw useEffect in desktop UI; prefer useMountEffect or dedicated hooks.",
+    },
+    messages: {
+      banned:
+        "Avoid importing useEffect directly in product UI. Use ~/shared/hooks/useMountEffect for mount-only work, or colocate effect logic in a named hook.",
+    },
+  },
+  create(context) {
+    const filename = context.filename ?? context.getFilename?.();
+
+    if (isAllowedUseEffectFile(filename)) {
+      return {};
+    }
+
+    return {
+      ImportDeclaration(node) {
+        if (node.source.value !== "react") {
+          return;
+        }
+
+        for (const specifier of node.specifiers) {
+          if (
+            specifier.type === "ImportSpecifier" &&
+            specifier.imported.type === "Identifier" &&
+            specifier.imported.name === "useEffect"
+          ) {
+            context.report({
+              node: specifier,
+              messageId: "banned",
+            });
+          }
+        }
+      },
+    };
+  },
+};
+
 const plugin = {
   meta: {
     name: "anlg",
@@ -125,6 +179,7 @@ const plugin = {
   rules: {
     "await-tauri-commands": awaitTauriCommands,
     "no-raw-tinybase": noRawTinybase,
+    "no-direct-use-effect": noDirectUseEffect,
   },
 };
 
