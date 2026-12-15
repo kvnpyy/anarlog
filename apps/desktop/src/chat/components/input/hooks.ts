@@ -4,8 +4,6 @@ import type { ChatEditorHandle, JSONContent } from "@anlg/editor/chat";
 import { EMPTY_DOC } from "@anlg/editor/markdown";
 import { sonnerToast } from "@anlg/ui/components/ui/toast";
 
-import { trackAnalyticsEvent } from "~/analytics";
-
 import {
   attachmentsFromEditorJson,
   draftLabel,
@@ -14,6 +12,7 @@ import {
 import { DraftCache, type DraftRetentionFailure } from "./draft-cache";
 import { pushSentMessage, sentMessageAt, sentMessageCount } from "./history";
 
+import { trackAnalyticsEvent } from "~/analytics";
 import type { ContextRef } from "~/chat/context/entities";
 import type { AnlgUIMessage } from "~/chat/types";
 import { useMountEffect } from "~/shared/hooks/useMountEffect";

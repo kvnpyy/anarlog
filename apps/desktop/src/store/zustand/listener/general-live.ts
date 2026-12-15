@@ -46,12 +46,12 @@ import {
 } from "./transcript";
 
 import { trackAnalyticsEvent } from "~/analytics";
-import { recordingDurationBucket } from "~/telemetry/schema";
 import { runMeetingCompletedAutomations } from "~/automations/engine";
 import { syncCloudApiSnapshotBestEffort } from "~/cloud-api/client";
 import { getSessionResourcePath } from "~/session/resource-path";
 import { isAppStoreBuild } from "~/shared/app-store";
 import { fromResult } from "~/stt/fromResult";
+import { recordingDurationBucket } from "~/telemetry/schema";
 
 type EventListeners = {
   lifecycle: (payload: CaptureLifecycleEvent) => void;
