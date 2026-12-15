@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  assertTelemetryProps,
-  recordingDurationBucket,
-} from "./schema";
+import { assertTelemetryProps, recordingDurationBucket } from "./schema";
 
 describe("telemetry schema", () => {
   it("rejects unknown telemetry props", () => {

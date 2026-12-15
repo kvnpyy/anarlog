@@ -12,7 +12,6 @@ import { commands as windowsCommands } from "@anlg/plugin-windows";
 import { executeTransaction, liveQueryClient, useLiveQuery } from "~/db";
 import { enqueueDatabaseWrite } from "~/db/write-queue";
 import { setErrorReportingEnabled } from "~/error-reporting";
-import { setTelemetryPaused } from "~/telemetry/client";
 import { normalizeAudioRetention } from "~/services/audio-retention-policy";
 import {
   LEGACY_MAIN_VALUES_ID,
@@ -43,6 +42,7 @@ import {
   normalizeStoredSttModel,
   normalizeStoredSttSelection,
 } from "~/stt/model-selection";
+import { setTelemetryPaused } from "~/telemetry/client";
 
 type AppSettingRow = { id: string; value_json: string };
 

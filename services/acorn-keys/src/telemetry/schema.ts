@@ -78,8 +78,7 @@ export const MAX_STRING_PROP_LENGTH = 48;
 export const MAX_EVENTS_PER_INSTALL_PER_HOUR = 120;
 export const MAX_HEARTBEATS_PER_INSTALL_PER_HOUR = 6;
 
-const CONTENT_LIKE_RE =
-  /[@\\]|\.\.\/|\/users\/|\/home\/|https?:\/\//i;
+const CONTENT_LIKE_RE = /[@\\]|\.\.\/|\/users\/|\/home\/|https?:\/\//i;
 
 export function propsAllowedForEvent(name: TelemetryEventName): Set<string> {
   return new Set(PROPS_BY_EVENT[name]);

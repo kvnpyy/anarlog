@@ -1,8 +1,8 @@
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::acorn_keyserver;
 
-#[derive(Serialize, specta::Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct TelemetryHeartbeatPayload {
     pub app_version: String,
     pub platform: String,
@@ -10,7 +10,7 @@ pub struct TelemetryHeartbeatPayload {
     pub channel: String,
 }
 
-#[derive(Serialize, specta::Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
 pub struct TelemetryEventPayload {
     pub name: String,
     pub ts: i64,
@@ -24,10 +24,10 @@ struct EventsBody<'a> {
 }
 
 async fn post_no_content(path: &str, body: &impl Serialize) -> Result<(), String> {
-    let keyserver = match acorn_keyserver::get_opt() {
-        Some(value) => value,
-        None => return Ok(()),
-    };
+    if !acorn_keyserver::configured() {
+        return Ok(());
+    }
+    let keyserver = acorn_keyserver::get()?;
     let url = keyserver.endpoint(path);
     let response = keyserver
         .send(|client, token| client.post(url.clone()).bearer_auth(token).json(body))

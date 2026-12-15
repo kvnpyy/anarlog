@@ -16,7 +16,6 @@ import { Toaster } from "@anlg/ui/components/ui/toast";
 
 import { AITaskWindowSyncBridge } from "./ai/task-window-sync";
 import { trackAnalyticsEvent } from "./analytics";
-import { startTelemetryRuntime } from "./telemetry/runtime";
 import { createToolRegistry } from "./contexts/tool-registry/core";
 import {
   captureOperationalError,
@@ -52,6 +51,7 @@ import { AppThemeProvider } from "./shared/theme/provider";
 import type { ThemePreference } from "./shared/theme/resolve";
 import { createAITaskStore } from "./store/zustand/ai-task";
 import { listenerStore } from "./store/zustand/listener/instance";
+import { startTelemetryRuntime } from "./telemetry/runtime";
 
 const toolRegistry = createToolRegistry();
 const queryClient = new QueryClient({
@@ -208,14 +208,11 @@ function runMainWindowStartupTasks() {
     "legacy_settings_refresh",
     refreshLegacySettingsSnapshots,
   );
-  void runStartupTask(
-    "application_settings_initialize",
-    async () => {
-      await initializeApplicationSettings();
-      const { bootstrapTelemetryConsent } = await import("./telemetry/runtime");
-      await bootstrapTelemetryConsent();
-    },
-  );
+  void runStartupTask("application_settings_initialize", async () => {
+    await initializeApplicationSettings();
+    const { bootstrapTelemetryConsent } = await import("./telemetry/runtime");
+    await bootstrapTelemetryConsent();
+  });
   void runStartupTask(
     "ai_credentials_migrate",
     migratePlaintextAiProviderApiKeys,

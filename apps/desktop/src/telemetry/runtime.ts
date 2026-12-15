@@ -1,9 +1,9 @@
 import { listen } from "@tauri-apps/api/event";
 
+import { maybeSendHeartbeat, setTelemetryPaused } from "./client";
+
 import { getStoredSettingValues } from "~/settings/queries";
 import { resolveConfigValue } from "~/shared/config";
-
-import { maybeSendHeartbeat, setTelemetryPaused } from "./client";
 
 const HEARTBEAT_TIMER_MS = 60 * 60 * 1000;
 

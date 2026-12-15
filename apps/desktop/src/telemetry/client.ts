@@ -1,13 +1,13 @@
 import { getIdentifier, getVersion } from "@tauri-apps/api/app";
 import { platform, version as osVersion } from "@tauri-apps/plugin-os";
 
-import { commands as tauriCommands } from "~/types/tauri.gen";
-
 import {
   assertTelemetryProps,
   type TelemetryEventName,
   type TelemetryEventProps,
 } from "./schema";
+
+import { commands as tauriCommands } from "~/types/tauri.gen";
 
 const HEARTBEAT_STORAGE_KEY = "acorn:telemetry:last-heartbeat-ms";
 const HEARTBEAT_INTERVAL_MS = 24 * 60 * 60 * 1000;
