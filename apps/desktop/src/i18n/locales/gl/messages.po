@@ -2322,10 +2322,6 @@ msgstr ""
 msgid "Help & Support"
 msgstr ""
 
-#: src/settings/general/app-settings.tsx
-msgid "Help improve Acorn with anonymous usage data."
-msgstr ""
-
 #: src/chat/components/body/empty.tsx
 msgid "Help me prep using my past meetings. Search related notes and transcripts and give talking points, open questions, and what was already decided."
 msgstr ""
@@ -4196,6 +4192,10 @@ msgstr ""
 
 #: src/session-sharing/delivery-panel.tsx
 msgid "Send"
+msgstr ""
+
+#: src/settings/general/app-settings.tsx
+msgid "Send anonymous usage statistics to Acorn’s own servers to help improve the app."
 msgstr ""
 
 #: src/contacts/organization-details.tsx

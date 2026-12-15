@@ -628,17 +628,7 @@ export class EnhancerService {
             : {}),
         },
         onComplete: () => {
-          trackAnalyticsEvent("note_enhanced", {
-            is_auto: opts?.isAuto ?? false,
-            llm_provider: llmConn?.providerId ?? "unknown",
-            llm_model: llmConn?.modelId ?? "unknown",
-            used_template: Boolean(templateId),
-          });
-          if (templateId) {
-            trackAnalyticsEvent("template_applied", {
-              entry_point: opts?.isAuto ? "auto_enhance" : "enhance",
-            });
-          }
+          trackAnalyticsEvent("summary_generated");
         },
       })
       .then(async () => {

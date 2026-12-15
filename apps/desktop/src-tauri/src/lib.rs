@@ -2,6 +2,7 @@ mod acorn_hosted;
 mod acorn_keyserver;
 mod acorn_pro_invite;
 mod acorn_share;
+mod acorn_telemetry;
 mod agent_skills;
 mod agents;
 mod appearance;
@@ -757,6 +758,8 @@ fn make_specta_builder<R: tauri::Runtime>() -> tauri_specta::Builder<R> {
             acorn_share::acorn_share_status,
             acorn_hosted::acorn_hosted_fetch,
             google_calendar::google_calendar_token,
+            acorn_telemetry::acorn_telemetry_heartbeat,
+            acorn_telemetry::acorn_telemetry_events,
             commands::show_devtool::<tauri::Wry>,
             commands::is_app_store_build,
             commands::complete_app_exit::<tauri::Wry>,

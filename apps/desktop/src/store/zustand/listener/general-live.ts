@@ -45,6 +45,8 @@ import {
   type TranscriptState,
 } from "./transcript";
 
+import { trackAnalyticsEvent } from "~/analytics";
+import { recordingDurationBucket } from "~/telemetry/schema";
 import { runMeetingCompletedAutomations } from "~/automations/engine";
 import { syncCloudApiSnapshotBestEffort } from "~/cloud-api/client";
 import { getSessionResourcePath } from "~/session/resource-path";
@@ -277,6 +279,13 @@ const createSessionEventHandlers = <T extends LiveStore>(
           payload.degraded ?? null,
         );
       });
+      try {
+        const firstRecordingKey = "acorn:telemetry:first-recording";
+        if (localStorage.getItem(firstRecordingKey) === null) {
+          localStorage.setItem(firstRecordingKey, "1");
+          trackAnalyticsEvent("first_recording_started");
+        }
+      } catch {}
       return;
     }
 
@@ -328,6 +337,11 @@ const createSessionEventHandlers = <T extends LiveStore>(
     if (currentLive.sessionId === targetSessionId) {
       void iconCommands.setRecordingIndicator(false);
       get().resetTranscript();
+      if (!payload.error) {
+        trackAnalyticsEvent("recording_completed", {
+          duration_bucket: recordingDurationBucket(stoppedSeconds),
+        });
+      }
     }
 
     const dispatchMeetingCompleted = () => {

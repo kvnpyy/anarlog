@@ -8,7 +8,6 @@ import { StrictMode, useEffect, useMemo } from "react";
 import ReactDOM from "react-dom/client";
 
 import "@anlg/ui/globals.css";
-import { commands as analyticsCommands } from "@anlg/plugin-analytics";
 import {
   getCurrentWebviewWindowLabel,
   init as initWindowsPlugin,
@@ -17,6 +16,7 @@ import { Toaster } from "@anlg/ui/components/ui/toast";
 
 import { AITaskWindowSyncBridge } from "./ai/task-window-sync";
 import { trackAnalyticsEvent } from "./analytics";
+import { startTelemetryRuntime } from "./telemetry/runtime";
 import { createToolRegistry } from "./contexts/tool-registry/core";
 import {
   captureOperationalError,
@@ -141,7 +141,8 @@ initWindowsPlugin();
 const isMainWindow = getCurrentWebviewWindowLabel() === "main";
 
 if (isMainWindow) {
-  void analyticsCommands.eventFireAndForget({ event: "app_started" });
+  startTelemetryRuntime();
+  trackAnalyticsEvent("app_started");
   try {
     const firstOpenKey = "anarlog:analytics:first-opened";
     if (localStorage.getItem(firstOpenKey) === null) {
@@ -209,7 +210,11 @@ function runMainWindowStartupTasks() {
   );
   void runStartupTask(
     "application_settings_initialize",
-    initializeApplicationSettings,
+    async () => {
+      await initializeApplicationSettings();
+      const { bootstrapTelemetryConsent } = await import("./telemetry/runtime");
+      await bootstrapTelemetryConsent();
+    },
   );
   void runStartupTask(
     "ai_credentials_migrate",

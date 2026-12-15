@@ -4,7 +4,6 @@ import { downloadDir, join } from "@tauri-apps/api/path";
 import { useMemo, useState } from "react";
 
 import { json2md } from "@anlg/editor/markdown";
-import { commands as analyticsCommands } from "@anlg/plugin-analytics";
 import {
   commands as exportCommands,
   type ExportMetadata,
@@ -22,6 +21,7 @@ import { cn } from "@anlg/utils";
 
 import { formatDate, formatDuration } from "./export-utils";
 
+import { trackAnalyticsEvent } from "~/analytics";
 import { getSelectedEnhancedNoteId } from "~/session/components/compute-note-tab";
 import { useTranscriptExportSegments } from "~/session/components/note-input/transcript/export-data";
 import {
@@ -383,12 +383,7 @@ export function ExportModal({
     },
     onSuccess: (path) => {
       if (path) {
-        void analyticsCommands.event({
-          event: "session_exported",
-          format,
-          include_summary: includeSummary,
-          include_transcript: includeTranscript,
-        });
+        trackAnalyticsEvent("note_exported", { format });
         void openerCommands.revealItemInDir(path);
       }
       onOpenChange(false);

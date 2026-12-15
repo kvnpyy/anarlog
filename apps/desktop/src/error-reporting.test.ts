@@ -298,73 +298,21 @@ describe("user-caused failures", () => {
   });
 });
 
-describe("session replay consent", () => {
-  it("broadcasts revocation and stops the local replay", async () => {
+describe("session replay", () => {
+  it("does not configure Sentry replay integrations", async () => {
     vi.resetModules();
-    const { initializeErrorReporting, setErrorReportingEnabled } =
-      await import("./error-reporting");
-
-    initializeErrorReporting();
-    await vi.waitFor(() => expect(mocks.addIntegration).toHaveBeenCalledOnce());
-
-    await setErrorReportingEnabled(false);
-
-    expect(mocks.stopReplay).toHaveBeenCalledWith({
-      forceFlush: false,
-      reason: "consent_revoked",
-    });
-    expect(mocks.publicStopReplay).not.toHaveBeenCalled();
-    expect(mocks.setCrashReportingEnabled).toHaveBeenCalledWith(false);
-    expect(mocks.emit).toHaveBeenCalledWith(
-      "anlg:error-reporting-consent-changed",
-      { enabled: false },
-    );
-  });
-
-  it("stops replay when another webview revokes consent", async () => {
-    vi.resetModules();
+    const Sentry = await import("@sentry/react");
     const { initializeErrorReporting } = await import("./error-reporting");
 
     initializeErrorReporting();
-    await vi.waitFor(() => expect(mocks.addIntegration).toHaveBeenCalledOnce());
 
-    mocks.listener?.({ payload: { enabled: false } });
-
-    expect(mocks.stopReplay).toHaveBeenCalledOnce();
-  });
-
-  it("restarts replay when Sentry consent is restored", async () => {
-    vi.resetModules();
-    const { initializeErrorReporting, setErrorReportingEnabled } =
-      await import("./error-reporting");
-
-    initializeErrorReporting();
-    await vi.waitFor(() => expect(mocks.addIntegration).toHaveBeenCalledOnce());
-
-    await setErrorReportingEnabled(false);
-    await setErrorReportingEnabled(true);
-
-    expect(mocks.startReplay).toHaveBeenCalledOnce();
-  });
-
-  it("does not attach replay when revocation races with consent loading", async () => {
-    vi.resetModules();
-    let resolveConsent!: (value: { status: "ok"; data: boolean }) => void;
-    mocks.isCrashReportingEnabled.mockReturnValueOnce(
-      new Promise((resolve) => {
-        resolveConsent = resolve;
+    expect(Sentry.init).toHaveBeenCalledWith(
+      expect.objectContaining({
+        replaysSessionSampleRate: 0,
+        replaysOnErrorSampleRate: 0,
       }),
     );
-    const { initializeErrorReporting } = await import("./error-reporting");
-
-    initializeErrorReporting();
-    await vi.waitFor(() =>
-      expect(mocks.isCrashReportingEnabled).toHaveBeenCalledOnce(),
-    );
-    mocks.listener?.({ payload: { enabled: false } });
-    resolveConsent({ status: "ok", data: true });
-
-    await Promise.resolve();
     expect(mocks.addIntegration).not.toHaveBeenCalled();
+    expect(mocks.replayIntegration).not.toHaveBeenCalled();
   });
 });

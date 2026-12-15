@@ -7,6 +7,7 @@ import {
   type Result,
 } from "@anlg/plugin-updater2";
 
+import { trackAnalyticsEvent } from "~/analytics";
 import { isAppStoreBuild } from "~/shared/app-store";
 import { useMountEffect } from "~/shared/hooks/useMountEffect";
 import { useDevtoolsOtaPreview } from "~/store/zustand/devtools-ota-preview";
@@ -156,6 +157,7 @@ export function useDesktopUpdateControl(): DesktopUpdateControl {
           setEventState({ kind: "ready", version: payload.version });
         }),
         updaterEvents.updateDownloadFailedEvent.listen(({ payload }) => {
+          trackAnalyticsEvent("update_failed", { error_category: "download" });
           setEventState({
             kind: "failed",
             version: payload.version,
@@ -163,6 +165,7 @@ export function useDesktopUpdateControl(): DesktopUpdateControl {
           });
         }),
         updaterEvents.updatedEvent.listen(({ payload }) => {
+          trackAnalyticsEvent("update_installed");
           setAcknowledgedVersion(payload.current);
           setEventState(null);
         }),
@@ -200,14 +203,23 @@ export function useDesktopUpdateControl(): DesktopUpdateControl {
   const updateCheck = useQuery({
     queryKey: UPDATE_CHECK_QUERY_KEY,
     queryFn: async (): Promise<UpdateCheckState> => {
-      const version = unwrapResult(await updaterCommands.check());
+      let version: string | null;
+      try {
+        version = unwrapResult(await updaterCommands.check());
+      } catch {
+        trackAnalyticsEvent("update_check", { result: "error" });
+        throw new Error("update_check_failed");
+      }
 
       if (!version) {
+        trackAnalyticsEvent("update_check", { result: "none" });
         setEventState((current) =>
           current?.kind === "available" ? null : current,
         );
         return null;
       }
+
+      trackAnalyticsEvent("update_check", { result: "available" });
 
       const nextUpdate = {
         version,
@@ -232,6 +244,7 @@ export function useDesktopUpdateControl(): DesktopUpdateControl {
     mutationFn: async (version: string) =>
       unwrapResult(await updaterCommands.download(version)),
     onMutate: (version) => {
+      trackAnalyticsEvent("update_download_started");
       setEventState({
         kind: "downloading",
         version,
@@ -258,6 +271,7 @@ export function useDesktopUpdateControl(): DesktopUpdateControl {
       unwrapResult(await updaterCommands.installAndRelaunch(version));
     },
     onError: (error, version) => {
+      trackAnalyticsEvent("update_failed", { error_category: "install" });
       setEventState({
         kind: "failed",
         version,

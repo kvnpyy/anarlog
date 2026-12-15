@@ -12,6 +12,7 @@ import { commands as windowsCommands } from "@anlg/plugin-windows";
 import { executeTransaction, liveQueryClient, useLiveQuery } from "~/db";
 import { enqueueDatabaseWrite } from "~/db/write-queue";
 import { setErrorReportingEnabled } from "~/error-reporting";
+import { setTelemetryPaused } from "~/telemetry/client";
 import { normalizeAudioRetention } from "~/services/audio-retention-policy";
 import {
   LEGACY_MAIN_VALUES_ID,
@@ -512,9 +513,12 @@ function applySettingSideEffects(values: SettingValues): void {
       .catch(console.error);
   }
   if (values.telemetry_consent !== undefined) {
-    void analyticsCommands
-      .setDisabled(!values.telemetry_consent)
-      .catch(console.error);
+    const enabled = values.telemetry_consent;
+    void analyticsCommands.setDisabled(!enabled).catch(console.error);
+    setTelemetryPaused(!enabled);
+    void import("@tauri-apps/api/event").then(({ emit }) =>
+      emit("anlg:telemetry-consent-changed", { enabled }),
+    );
   }
   if (values.crash_reporting_consent !== undefined) {
     void setErrorReportingEnabled(values.crash_reporting_consent).catch(

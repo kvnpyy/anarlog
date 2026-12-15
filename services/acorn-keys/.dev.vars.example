@@ -4,3 +4,5 @@ ANTHROPIC_API_KEY=sk-ant-placeholder
 DEEPGRAM_API_KEY=placeholder
 RESEND_API_KEY=re_placeholder
 GOOGLE_CLIENT_SECRET=placeholder
+# Optional: bearer token for GET /v1/telemetry/summary (set as Worker secret in production).
+ANALYTICS_ADMIN_TOKEN=local-dev-analytics-admin-token

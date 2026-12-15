@@ -2,8 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { ChatEditorHandle, JSONContent } from "@anlg/editor/chat";
 import { EMPTY_DOC } from "@anlg/editor/markdown";
-import { commands as analyticsCommands } from "@anlg/plugin-analytics";
 import { sonnerToast } from "@anlg/ui/components/ui/toast";
+
+import { trackAnalyticsEvent } from "~/analytics";
 
 import {
   attachmentsFromEditorJson,
@@ -118,7 +119,7 @@ export function useSubmit({
       return;
     }
 
-    void analyticsCommands.event({ event: "message_sent" });
+    trackAnalyticsEvent("chat_message_sent");
     onSendMessage(draftLabel(text, attachments), parts, mentionRefs);
     editorRef.current?.clearContent();
     draftCache.delete(draftKey);
