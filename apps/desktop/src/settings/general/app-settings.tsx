@@ -15,7 +15,7 @@ import {
 export const privacyMessages = {
   title: msg`Privacy`,
   posthogTitle: msg`Share usage data`,
-  posthogDescription: msg`Help improve Acorn with anonymous usage data.`,
+  posthogDescription: msg`Send anonymous usage statistics to Acorn’s own servers to help improve the app.`,
 };
 
 interface SettingItem {

@@ -13,6 +13,11 @@ import {
   shareStatus,
 } from "./share";
 import { proxyBatchListen, proxyLiveListen } from "./stt";
+import {
+  getTelemetrySummary,
+  postTelemetryEvents,
+  postTelemetryHeartbeat,
+} from "./telemetry";
 
 export { UsageLimiter } from "./limiter";
 
@@ -69,6 +74,10 @@ async function route(
     if (request.method !== "POST") methodNotAllowed();
     return registerInstall(request, env, limits);
   }
+  if (pathname === "/v1/telemetry/summary") {
+    if (request.method !== "GET") methodNotAllowed();
+    return getTelemetrySummary(request, env);
+  }
 
   const installId = await authenticate(request, env);
 
@@ -108,6 +117,12 @@ async function route(
     case "/v1/google/token":
       if (request.method !== "POST") methodNotAllowed();
       return exchangeGoogleToken(request, env, installId, limits);
+    case "/v1/telemetry/heartbeat":
+      if (request.method !== "POST") methodNotAllowed();
+      return postTelemetryHeartbeat(request, env, installId);
+    case "/v1/telemetry/events":
+      if (request.method !== "POST") methodNotAllowed();
+      return postTelemetryEvents(request, env, installId);
     default:
       throw new HttpError(404, "not_found", "Not found.");
   }

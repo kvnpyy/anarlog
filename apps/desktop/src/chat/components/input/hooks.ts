@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { ChatEditorHandle, JSONContent } from "@anlg/editor/chat";
 import { EMPTY_DOC } from "@anlg/editor/markdown";
-import { commands as analyticsCommands } from "@anlg/plugin-analytics";
 import { sonnerToast } from "@anlg/ui/components/ui/toast";
 
 import {
@@ -13,6 +12,7 @@ import {
 import { DraftCache, type DraftRetentionFailure } from "./draft-cache";
 import { pushSentMessage, sentMessageAt, sentMessageCount } from "./history";
 
+import { trackAnalyticsEvent } from "~/analytics";
 import type { ContextRef } from "~/chat/context/entities";
 import type { AnlgUIMessage } from "~/chat/types";
 import { useMountEffect } from "~/shared/hooks/useMountEffect";
@@ -118,7 +118,7 @@ export function useSubmit({
       return;
     }
 
-    void analyticsCommands.event({ event: "message_sent" });
+    trackAnalyticsEvent("chat_message_sent");
     onSendMessage(draftLabel(text, attachments), parts, mentionRefs);
     editorRef.current?.clearContent();
     draftCache.delete(draftKey);

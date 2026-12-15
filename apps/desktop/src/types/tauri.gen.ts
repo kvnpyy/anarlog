@@ -112,6 +112,22 @@ async googleCalendarToken(body: Partial<{ [key in string]: string }>) : Promise<
     else return { status: "error", error: e  as any };
 }
 },
+async acornTelemetryHeartbeat(payload: TelemetryHeartbeatPayload) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("acorn_telemetry_heartbeat", { payload }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async acornTelemetryEvents(events: TelemetryEventPayload[]) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("acorn_telemetry_events", { events }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 async showDevtool() : Promise<boolean> {
     return await TAURI_INVOKE("show_devtool");
 },
@@ -237,6 +253,8 @@ export type ClaudeMcpInstallResult = { desktop: boolean; claudeCode: boolean; de
 export type EmbeddedCliState = "installed" | "missing" | "conflict" | "unsupported" | "resource_missing"
 export type EmbeddedCliStatus = { supported: boolean; commandName: string; installPath: string; state: EmbeddedCliState; details: string | null }
 export type GoogleCalendarTokenResponse = { status: number; body: string }
+export type TelemetryEventPayload = { name: string; ts: number; props: Record<string, string | number | boolean> | null }
+export type TelemetryHeartbeatPayload = { app_version: string; platform: string; os_version: string; channel: string }
 export type HostedFetchEvent = { type: "start"; status: number; headers: ([string, string])[] } | { type: "chunk"; data: number[] } | { type: "end" }
 export type SkillAgent = "claude_code" | "codex" | "cursor" | "opencode"
 export type SkillAgentStatus = { agent: SkillAgent; displayName: string; detected: boolean; installed: boolean; skillPath: string }

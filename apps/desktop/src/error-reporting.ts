@@ -211,8 +211,8 @@ export function initializeErrorReporting() {
     tracePropagationTargets: [],
     beforeSend: (event) =>
       errorReportingEnabled ? sanitizeErrorEvent(event) : null,
-    replaysSessionSampleRate: 0.1,
-    replaysOnErrorSampleRate: 1.0,
+    replaysSessionSampleRate: 0,
+    replaysOnErrorSampleRate: 0,
     initialScope: {
       tags: {
         "service.name": "desktop",
@@ -224,9 +224,6 @@ export function initializeErrorReporting() {
 
   void initializeErrorReportingConsent();
 }
-
-let sessionReplayInstalled = false;
-let sessionReplayRunning = false;
 
 async function initializeErrorReportingConsent() {
   try {
@@ -253,52 +250,6 @@ async function initializeErrorReportingConsent() {
 function applyErrorReportingConsent(enabled: boolean) {
   errorReportingEnabled = enabled;
   Sentry.getCurrentScope().clearBreadcrumbs();
-
-  if (enabled) {
-    startSessionReplay();
-  } else {
-    stopSessionReplay();
-  }
-}
-
-function startSessionReplay() {
-  if (sessionReplayRunning) return;
-
-  if (sessionReplayInstalled) {
-    Sentry.getReplay()?.start();
-    sessionReplayRunning = true;
-    return;
-  }
-
-  Sentry.addIntegration(
-    Sentry.replayIntegration({
-      blockAllMedia: true,
-      maskAllText: true,
-    }),
-  );
-  sessionReplayInstalled = true;
-  sessionReplayRunning = true;
-}
-
-function stopSessionReplay() {
-  if (!sessionReplayRunning) return;
-
-  sessionReplayRunning = false;
-  const replay = Sentry.getClient()?.getIntegrationByName?.("Replay") as
-    | {
-        _replay?: {
-          stop?: (options: {
-            forceFlush: boolean;
-            reason: string;
-          }) => Promise<void>;
-        };
-      }
-    | undefined;
-  // The public stop() force-flushes session recordings, so consent revocation
-  // must stop the internal controller without sending its buffered segment.
-  void replay?._replay
-    ?.stop?.({ forceFlush: false, reason: "consent_revoked" })
-    .catch(() => {});
 }
 
 export async function setErrorReportingEnabled(enabled: boolean) {

@@ -8,7 +8,6 @@ import { StrictMode, useEffect, useMemo } from "react";
 import ReactDOM from "react-dom/client";
 
 import "@anlg/ui/globals.css";
-import { commands as analyticsCommands } from "@anlg/plugin-analytics";
 import {
   getCurrentWebviewWindowLabel,
   init as initWindowsPlugin,
@@ -52,6 +51,7 @@ import { AppThemeProvider } from "./shared/theme/provider";
 import type { ThemePreference } from "./shared/theme/resolve";
 import { createAITaskStore } from "./store/zustand/ai-task";
 import { listenerStore } from "./store/zustand/listener/instance";
+import { startTelemetryRuntime } from "./telemetry/runtime";
 
 const toolRegistry = createToolRegistry();
 const queryClient = new QueryClient({
@@ -141,7 +141,8 @@ initWindowsPlugin();
 const isMainWindow = getCurrentWebviewWindowLabel() === "main";
 
 if (isMainWindow) {
-  void analyticsCommands.eventFireAndForget({ event: "app_started" });
+  startTelemetryRuntime();
+  trackAnalyticsEvent("app_started");
   try {
     const firstOpenKey = "anarlog:analytics:first-opened";
     if (localStorage.getItem(firstOpenKey) === null) {
@@ -207,10 +208,11 @@ function runMainWindowStartupTasks() {
     "legacy_settings_refresh",
     refreshLegacySettingsSnapshots,
   );
-  void runStartupTask(
-    "application_settings_initialize",
-    initializeApplicationSettings,
-  );
+  void runStartupTask("application_settings_initialize", async () => {
+    await initializeApplicationSettings();
+    const { bootstrapTelemetryConsent } = await import("./telemetry/runtime");
+    await bootstrapTelemetryConsent();
+  });
   void runStartupTask(
     "ai_credentials_migrate",
     migratePlaintextAiProviderApiKeys,

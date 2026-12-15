@@ -23,9 +23,12 @@ desktop app ──(install token)──▶ keys.useacorn.app ──(real key)─
 | `POST /v1/share/verify/request|confirm` | Work-email OTP for share redemption                      |
 | `GET /v1/share/status`                  | Share progress                                           |
 | `POST /v1/google/token`                 | Google OAuth code exchange / refresh (adds client secret) |
+| `POST /v1/telemetry/heartbeat`          | Install heartbeat (version/platform; updates `installs.last_seen`) |
+| `POST /v1/telemetry/events`             | Batch privacy-safe product analytics for one install     |
+| `GET /v1/telemetry/summary`             | Operator metrics (`Authorization: Bearer $ANALYTICS_ADMIN_TOKEN`) |
 | `GET /healthz`                          | Liveness                                                 |
 
-Everything except `/healthz` and `/v1/installs` needs
+Everything except `/healthz`, `/v1/installs`, and `/v1/telemetry/summary` needs
 `Authorization: Bearer <install token>` (Deepgram-style `Token <install token>`
 also works so the existing STT client can be pointed here unchanged).
 
@@ -141,6 +144,25 @@ pnpm exec wrangler d1 execute acorn-keys --remote --file /tmp/legacy.sql
 ```
 
 Then delete `LEGACY_INVITE_LEDGER_URL` from `wrangler.jsonc` and redeploy.
+
+## Privacy-safe telemetry
+
+Desktop builds POST heartbeats and allowlisted product events to
+`/v1/telemetry/*` using the normal install token. Operator metrics are at
+`GET /v1/telemetry/summary` and need the `ANALYTICS_ADMIN_TOKEN` Worker secret
+(not committed).
+
+Deploy after merging a release that depends on telemetry:
+
+```bash
+pnpm exec wrangler d1 migrations apply acorn-keys --remote
+pnpm exec wrangler secret put ANALYTICS_ADMIN_TOKEN --remote
+pnpm exec wrangler deploy
+```
+
+Apply the D1 migration before or with the deploy that serves the new routes.
+Ship a desktop release that sends telemetry only when the user leaves **Share
+usage data** enabled.
 
 ## Develop
 

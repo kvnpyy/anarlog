@@ -7,6 +7,7 @@ import { sonnerToast } from "@anlg/ui/components/ui/toast";
 import { connectGoogleCalendar, disconnectGoogleCalendar } from "./connect";
 import { GOOGLE_CALENDAR_CONNECTIONS_QUERY_KEY } from "./storage";
 
+import { trackAnalyticsEvent } from "~/analytics";
 import { captureOperationalError } from "~/error-reporting";
 import {
   allowReconnectedCalendarConnections,
@@ -38,7 +39,10 @@ export function useGoogleCalendarConnect() {
       allowReconnectedCalendarConnections("google-calendar");
       await connectGoogleCalendar({ connectionId: input.connectionId });
     },
-    onSuccess: async () => {
+    onSuccess: async (_data, input) => {
+      if (input.action === "connect" || input.action === "reconnect") {
+        trackAnalyticsEvent("calendar_connected", { provider: "google" });
+      }
       await queryClient.invalidateQueries({
         queryKey: GOOGLE_CALENDAR_CONNECTIONS_QUERY_KEY,
       });

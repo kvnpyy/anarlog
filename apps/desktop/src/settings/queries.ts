@@ -42,6 +42,7 @@ import {
   normalizeStoredSttModel,
   normalizeStoredSttSelection,
 } from "~/stt/model-selection";
+import { setTelemetryPaused } from "~/telemetry/client";
 
 type AppSettingRow = { id: string; value_json: string };
 
@@ -512,9 +513,12 @@ function applySettingSideEffects(values: SettingValues): void {
       .catch(console.error);
   }
   if (values.telemetry_consent !== undefined) {
-    void analyticsCommands
-      .setDisabled(!values.telemetry_consent)
-      .catch(console.error);
+    const enabled = values.telemetry_consent;
+    void analyticsCommands.setDisabled(!enabled).catch(console.error);
+    setTelemetryPaused(!enabled);
+    void import("@tauri-apps/api/event").then(({ emit }) =>
+      emit("anlg:telemetry-consent-changed", { enabled }),
+    );
   }
   if (values.crash_reporting_consent !== undefined) {
     void setErrorReportingEnabled(values.crash_reporting_consent).catch(
