@@ -567,10 +567,6 @@ msgstr ""
 msgid "Approved — waiting for this device to finish"
 msgstr ""
 
-#: src/shared/chat-cta.tsx
-msgid "Ask Acorn anything"
-msgstr ""
-
 #: src/chat/components/body/empty.tsx
 msgid "Ask across all your meetings."
 msgstr ""
@@ -585,12 +581,10 @@ msgid "Ask across meetings in {folderName}."
 msgstr ""
 
 #: src/chat/components/content.tsx
-#: src/shared/chat-cta.tsx
 msgid "Ask across your meetings"
 msgstr ""
 
 #: src/chat/components/input/index.tsx
-#: src/shared/chat-cta.tsx
 msgid "Ask anything"
 msgstr ""
 
@@ -1235,10 +1229,6 @@ msgstr ""
 
 #: src/composer/index.tsx
 msgid "Composer"
-msgstr ""
-
-#: src/session/components/floating/options-menu.tsx
-msgid "Configure"
 msgstr ""
 
 #: src/composer/index.tsx
@@ -1990,10 +1980,6 @@ msgstr ""
 
 #: src/session/components/outer-header/metadata/participants/chip.tsx
 msgid "Enhance contact {label}"
-msgstr ""
-
-#: src/session/components/note-input/header-enhanced.tsx
-msgid "Enhanced"
 msgstr ""
 
 #: src/session/components/note-input/enhanced/empty.tsx
@@ -2885,10 +2871,6 @@ msgstr ""
 msgid "Memo"
 msgstr ""
 
-#: src/session/components/note-input/header-raw.tsx
-msgid "Memos"
-msgstr ""
-
 #: src/session/components/note-input/transcript/renderer/selection-menu.tsx
 msgid "Merge"
 msgstr ""
@@ -2945,7 +2927,6 @@ msgid "Monday"
 msgstr ""
 
 #: src/session-sharing/delivery-panel.tsx
-#: src/session/components/floating/options-menu.tsx
 msgid "More options"
 msgstr ""
 
@@ -3743,10 +3724,6 @@ msgstr ""
 msgid "Refresh calendars"
 msgstr ""
 
-#: src/session/components/note-input/template-picker.tsx
-msgid "Regenerate"
-msgstr ""
-
 #: src/chat/components/message/normal.tsx
 msgid "Regenerate message"
 msgstr ""
@@ -4117,7 +4094,6 @@ msgstr ""
 msgid "Search settings..."
 msgstr ""
 
-#: src/session/components/note-input/template-picker.tsx
 #: src/templates/template-sidebar.tsx
 msgid "Search templates..."
 msgstr ""
@@ -4166,10 +4142,6 @@ msgstr ""
 
 #: src/settings/sync/index.tsx
 msgid "Security"
-msgstr ""
-
-#: src/session/components/note-input/template-picker.tsx
-msgid "See all templates"
 msgstr ""
 
 #: src/settings/ai/shared/model-combobox.tsx
@@ -5312,7 +5284,6 @@ msgstr ""
 msgid "Upgrade to use"
 msgstr ""
 
-#: src/session/components/floating/options-menu.tsx
 #: src/session/components/note-input/transcript/screens/empty.tsx
 #: src/session/components/outer-header/overflow/index.tsx
 msgid "Upload audio"
@@ -5326,7 +5297,6 @@ msgstr ""
 msgid "Upload audio or a transcript file to populate this note."
 msgstr ""
 
-#: src/session/components/floating/options-menu.tsx
 #: src/session/components/note-input/transcript/screens/empty.tsx
 #: src/session/components/outer-header/overflow/index.tsx
 msgid "Upload transcript"
