@@ -14,6 +14,12 @@ import {
 } from "./share";
 import { proxyBatchListen, proxyLiveListen } from "./stt";
 import {
+  decoyForbiddenResponse,
+  isDecoyPath,
+  runDailyDigest,
+  scheduleHoneypotLog,
+} from "./honeypot";
+import {
   getTelemetrySummary,
   postTelemetryEvents,
   postTelemetryHeartbeat,
@@ -66,6 +72,11 @@ async function route(
 ): Promise<Response> {
   const limits = resolveLimits(env.LIMITS);
   const { pathname } = url;
+
+  if (isDecoyPath(pathname)) {
+    scheduleHoneypotLog(request, env, ctx);
+    return decoyForbiddenResponse();
+  }
 
   if (pathname === "/healthz") {
     return new Response("ok");
@@ -164,5 +175,8 @@ export default {
         ? anthropicErrorResponse(internal)
         : errorResponse(internal);
     }
+  },
+  async scheduled(_event, env, ctx): Promise<void> {
+    ctx.waitUntil(runDailyDigest(env).catch(() => {}));
   },
 } satisfies ExportedHandler<Env>;
