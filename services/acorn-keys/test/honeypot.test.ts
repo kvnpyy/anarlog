@@ -7,6 +7,8 @@ import { describe, expect, it, vi } from "vitest";
 
 import * as honeypot from "../src/honeypot";
 import {
+  DIGEST_MIN_DISTINCT_IPS,
+  DIGEST_MIN_TOTAL_HITS,
   formatDailyDigest,
   HONEYPOT_DECOY_PATHS,
   REAL_KEYSERVER_PATHS,
@@ -103,8 +105,10 @@ describe.sequential("honeypot", () => {
 
   describe.sequential("honeypot digest", () => {
     it("formats top IPs and paths", () => {
-      const text = formatDailyDigest({
+      const stats = {
         totalHits: 12,
+        distinctIpCount: 2,
+        hasTargetedPathHit: false,
         topIps: [
           { ip: "198.51.100.1", country: "US", hits: 7 },
           { ip: "198.51.100.2", country: null, hits: 3 },
@@ -113,7 +117,9 @@ describe.sequential("honeypot", () => {
           { path: "/admin", hits: 8 },
           { path: "/.env", hits: 4 },
         ],
-      });
+      };
+      const text = formatDailyDigest(stats, ["targeted_path"]);
+      expect(text).toContain("targeted decoy path");
       expect(text).toContain("12 hit(s)");
       expect(text).toContain("198.51.100.1 (US): 7");
       expect(text).toContain("198.51.100.2 (?): 3");
@@ -125,6 +131,8 @@ describe.sequential("honeypot", () => {
       const fetchMock = mockFetch(() => new Response("no"));
       await honeypot.deliverDailyDigest(env, {
         totalHits: 0,
+        distinctIpCount: 0,
+        hasTargetedPathHit: false,
         topIps: [],
         topPaths: [],
       });
@@ -132,18 +140,43 @@ describe.sequential("honeypot", () => {
       fetchMock.mockRestore();
     });
 
+    it("skips Telegram for scanner noise only", async () => {
+      const fetchMock = mockFetch(() => new Response("no"));
+      await honeypot.deliverDailyDigest(
+        {
+          ...env,
+          TELEGRAM_BOT_TOKEN: "123:abc",
+          TELEGRAM_CHAT_ID: "-1001",
+        } as Env,
+        {
+          totalHits: 3,
+          distinctIpCount: 2,
+          hasTargetedPathHit: false,
+          topIps: [{ ip: "1.2.3.4", country: "US", hits: 2 }],
+          topPaths: [
+            { path: "/admin", hits: 2 },
+            { path: "/.env", hits: 1 },
+          ],
+        },
+      );
+      expect(telegramFetchCalls(fetchMock)).toHaveLength(0);
+      fetchMock.mockRestore();
+    });
+
     it("skips Telegram quietly when secrets are missing", async () => {
       const fetchMock = mockFetch(() => new Response("no"));
       await honeypot.deliverDailyDigest({ ...env } as Env, {
-        totalHits: 3,
-        topIps: [{ ip: "1.2.3.4", country: "US", hits: 3 }],
-        topPaths: [{ path: "/admin", hits: 3 }],
+        totalHits: DIGEST_MIN_TOTAL_HITS,
+        distinctIpCount: 1,
+        hasTargetedPathHit: false,
+        topIps: [{ ip: "1.2.3.4", country: "US", hits: DIGEST_MIN_TOTAL_HITS }],
+        topPaths: [{ path: "/admin", hits: DIGEST_MIN_TOTAL_HITS }],
       });
       expect(telegramFetchCalls(fetchMock)).toHaveLength(0);
       fetchMock.mockRestore();
     });
 
-    it("sends a digest when hits exist and secrets are set", async () => {
+    it("sends when a targeted decoy path was hit", async () => {
       const bodies: string[] = [];
       const fetchMock = mockFetch(async (request) => {
         bodies.push(await request.text());
@@ -157,14 +190,75 @@ describe.sequential("honeypot", () => {
           TELEGRAM_CHAT_ID: "-1001",
         } as Env,
         {
-          totalHits: 2,
-          topIps: [{ ip: "9.9.9.9", country: "US", hits: 2 }],
-          topPaths: [{ path: "/wp-admin", hits: 2 }],
+          totalHits: 1,
+          distinctIpCount: 1,
+          hasTargetedPathHit: true,
+          topIps: [{ ip: "9.9.9.9", country: "US", hits: 1 }],
+          topPaths: [{ path: "/api/admin/keys", hits: 1 }],
         },
       );
 
       expect(telegramFetchCalls(fetchMock)).toHaveLength(1);
-      expect(bodies[0]).toContain("2 hit(s)");
+      expect(bodies[0]).toContain("targeted decoy path");
+      expect(bodies[0]).toContain("1 hit(s)");
+      fetchMock.mockRestore();
+    });
+
+    it(`sends when total hits reach ${DIGEST_MIN_TOTAL_HITS}`, async () => {
+      const fetchMock = mockFetch(
+        () => new Response(JSON.stringify({ ok: true }), { status: 200 }),
+      );
+
+      await honeypot.deliverDailyDigest(
+        {
+          ...env,
+          TELEGRAM_BOT_TOKEN: "123:abc",
+          TELEGRAM_CHAT_ID: "-1001",
+        } as Env,
+        {
+          totalHits: DIGEST_MIN_TOTAL_HITS,
+          distinctIpCount: 1,
+          hasTargetedPathHit: false,
+          topIps: [
+            {
+              ip: "9.9.9.9",
+              country: "US",
+              hits: DIGEST_MIN_TOTAL_HITS,
+            },
+          ],
+          topPaths: [{ path: "/wp-admin", hits: DIGEST_MIN_TOTAL_HITS }],
+        },
+      );
+
+      expect(telegramFetchCalls(fetchMock)).toHaveLength(1);
+      fetchMock.mockRestore();
+    });
+
+    it(`sends when distinct IPs reach ${DIGEST_MIN_DISTINCT_IPS}`, async () => {
+      const fetchMock = mockFetch(
+        () => new Response(JSON.stringify({ ok: true }), { status: 200 }),
+      );
+
+      await honeypot.deliverDailyDigest(
+        {
+          ...env,
+          TELEGRAM_BOT_TOKEN: "123:abc",
+          TELEGRAM_CHAT_ID: "-1001",
+        } as Env,
+        {
+          totalHits: DIGEST_MIN_DISTINCT_IPS,
+          distinctIpCount: DIGEST_MIN_DISTINCT_IPS,
+          hasTargetedPathHit: false,
+          topIps: Array.from({ length: DIGEST_MIN_DISTINCT_IPS }, (_, i) => ({
+            ip: `9.9.9.${i}`,
+            country: "US",
+            hits: 1,
+          })),
+          topPaths: [{ path: "/.env", hits: DIGEST_MIN_DISTINCT_IPS }],
+        },
+      );
+
+      expect(telegramFetchCalls(fetchMock)).toHaveLength(1);
       fetchMock.mockRestore();
     });
   });
@@ -229,8 +323,40 @@ describe.sequential("honeypot", () => {
 
       const stats = await honeypot.loadDigestStats(env.DB, since);
       expect(stats.totalHits).toBe(3);
+      expect(stats.distinctIpCount).toBe(2);
+      expect(stats.hasTargetedPathHit).toBe(false);
       expect(stats.topIps[0]).toMatchObject({ ip: ipA, hits: 2 });
       expect(stats.topPaths[0]).toMatchObject({ path: "/admin", hits: 2 });
+    });
+  });
+
+  describe.sequential("runDailyDigest", () => {
+    it("purges rows older than 30 days even when the digest is skipped", async () => {
+      const fetchMock = mockFetch(() => new Response("no"));
+      const now = Math.floor(Date.now() / 1000);
+      const staleTs = now - 31 * 24 * 60 * 60;
+      await env.DB.prepare(`DELETE FROM honeypot_hits`).run();
+      await env.DB.prepare(
+        `INSERT INTO honeypot_hits (ts, path, method, ip, country, asn, as_org, user_agent)
+         VALUES (?, '/admin', 'GET', '198.51.250.99', 'US', NULL, NULL, 'stale-row')`,
+      )
+        .bind(staleTs)
+        .run();
+
+      await honeypot.runDailyDigest({
+        ...env,
+        TELEGRAM_BOT_TOKEN: "123:abc",
+        TELEGRAM_CHAT_ID: "-1001",
+      } as Env);
+
+      const row = await env.DB.prepare(
+        `SELECT COUNT(*) AS n FROM honeypot_hits WHERE ip = ?`,
+      )
+        .bind("198.51.250.99")
+        .first<{ n: number }>();
+      expect(row?.n ?? 0).toBe(0);
+      expect(telegramFetchCalls(fetchMock)).toHaveLength(0);
+      fetchMock.mockRestore();
     });
   });
 });
