@@ -28,6 +28,17 @@ export const REAL_KEYSERVER_PATHS = [
   "/v1/telemetry/events",
 ] as const;
 
+export const DIGEST_TARGETED_PATHS = [
+  "/api/admin/keys",
+  "/api/v1/keys/dump",
+  "/api/v1/export_all_users",
+] as const;
+
+export const DIGEST_NOISE_PATHS = ["/.env", "/wp-admin", "/admin"] as const;
+
+export const DIGEST_MIN_TOTAL_HITS = 25;
+export const DIGEST_MIN_DISTINCT_IPS = 5;
+
 const RETENTION_SECONDS = 30 * 24 * 60 * 60;
 const IMMEDIATE_THRESHOLD = 20;
 const IMMEDIATE_WINDOW_SECONDS = 60 * 60;
@@ -99,9 +110,7 @@ async function logHoneypotHit(request: Request, env: Env): Promise<void> {
     )
     .run();
 
-  await env.DB.prepare(`DELETE FROM honeypot_hits WHERE ts < ?`)
-    .bind(ts - RETENTION_SECONDS)
-    .run();
+  await purgeOldHoneypotHits(env.DB, ts);
 
   const windowStart = ts - IMMEDIATE_WINDOW_SECONDS;
   const row = await env.DB.prepare(
@@ -168,11 +177,44 @@ async function sendTelegram(env: Env, text: string): Promise<boolean> {
   return response.ok;
 }
 
+export type DigestSendReason = "targeted_path" | "volume" | "distinct_ips";
+
 export type HoneypotDigestStats = {
   totalHits: number;
+  distinctIpCount: number;
+  hasTargetedPathHit: boolean;
   topIps: { ip: string; country: string | null; hits: number }[];
   topPaths: { path: string; hits: number }[];
 };
+
+async function purgeOldHoneypotHits(
+  db: D1Database,
+  nowTs: number,
+): Promise<void> {
+  await db
+    .prepare(`DELETE FROM honeypot_hits WHERE ts < ?`)
+    .bind(nowTs - RETENTION_SECONDS)
+    .run();
+}
+
+export function digestSendReasons(
+  stats: HoneypotDigestStats,
+): DigestSendReason[] {
+  if (stats.totalHits === 0) {
+    return [];
+  }
+  const reasons: DigestSendReason[] = [];
+  if (stats.hasTargetedPathHit) {
+    reasons.push("targeted_path");
+  }
+  if (stats.totalHits >= DIGEST_MIN_TOTAL_HITS) {
+    reasons.push("volume");
+  }
+  if (stats.distinctIpCount >= DIGEST_MIN_DISTINCT_IPS) {
+    reasons.push("distinct_ips");
+  }
+  return reasons;
+}
 
 export async function loadDigestStats(
   db: D1Database,
@@ -181,6 +223,22 @@ export async function loadDigestStats(
   const total = await db
     .prepare(`SELECT COUNT(*) AS hits FROM honeypot_hits WHERE ts >= ?`)
     .bind(sinceTs)
+    .first<{ hits: number }>();
+
+  const distinctIps = await db
+    .prepare(
+      `SELECT COUNT(DISTINCT ip) AS ips FROM honeypot_hits WHERE ts >= ?`,
+    )
+    .bind(sinceTs)
+    .first<{ ips: number }>();
+
+  const targetedPlaceholders = DIGEST_TARGETED_PATHS.map(() => "?").join(", ");
+  const targeted = await db
+    .prepare(
+      `SELECT COUNT(*) AS hits FROM honeypot_hits
+       WHERE ts >= ? AND path IN (${targetedPlaceholders})`,
+    )
+    .bind(sinceTs, ...DIGEST_TARGETED_PATHS)
     .first<{ hits: number }>();
 
   const topIpsResult = await db
@@ -209,13 +267,28 @@ export async function loadDigestStats(
 
   return {
     totalHits: total?.hits ?? 0,
+    distinctIpCount: distinctIps?.ips ?? 0,
+    hasTargetedPathHit: (targeted?.hits ?? 0) > 0,
     topIps: topIpsResult.results ?? [],
     topPaths: topPathsResult.results ?? [],
   };
 }
 
-export function formatDailyDigest(stats: HoneypotDigestStats): string {
+function formatDigestTrigger(reasons: DigestSendReason[]): string {
+  const labels: Record<DigestSendReason, string> = {
+    targeted_path: "hit on a targeted decoy path",
+    volume: `${DIGEST_MIN_TOTAL_HITS}+ total hits`,
+    distinct_ips: `${DIGEST_MIN_DISTINCT_IPS}+ distinct IPs`,
+  };
+  return `Sent because: ${reasons.map((r) => labels[r]).join("; ")}.`;
+}
+
+export function formatDailyDigest(
+  stats: HoneypotDigestStats,
+  reasons: DigestSendReason[],
+): string {
   const lines = [
+    formatDigestTrigger(reasons),
     `Acorn key server honeypot (24h): ${stats.totalHits} hit(s).`,
     "",
     "Top IPs:",
@@ -243,14 +316,17 @@ export async function deliverDailyDigest(
   env: Env,
   stats: HoneypotDigestStats,
 ): Promise<void> {
-  if (stats.totalHits === 0) {
+  const reasons = digestSendReasons(stats);
+  if (reasons.length === 0) {
     return;
   }
-  await sendTelegram(env, formatDailyDigest(stats));
+  await sendTelegram(env, formatDailyDigest(stats, reasons));
 }
 
 export async function runDailyDigest(env: Env): Promise<void> {
-  const sinceTs = Math.floor(Date.now() / 1000) - 24 * 60 * 60;
+  const nowTs = Math.floor(Date.now() / 1000);
+  await purgeOldHoneypotHits(env.DB, nowTs);
+  const sinceTs = nowTs - 24 * 60 * 60;
   const stats = await loadDigestStats(env.DB, sinceTs);
   await deliverDailyDigest(env, stats);
 }
