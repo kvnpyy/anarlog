@@ -2,6 +2,12 @@ import { authenticate } from "./auth";
 import { resolveLimits } from "./config";
 import { errorResponse, HttpError } from "./errors";
 import { exchangeGoogleToken } from "./google";
+import {
+  decoyForbiddenResponse,
+  isDecoyPath,
+  runDailyDigest,
+  scheduleHoneypotLog,
+} from "./honeypot";
 import { describeInstall, registerInstall } from "./installs";
 import { redeemInvite } from "./invites";
 import { proxyAnthropicMessages } from "./llm";
@@ -13,12 +19,6 @@ import {
   shareStatus,
 } from "./share";
 import { proxyBatchListen, proxyLiveListen } from "./stt";
-import {
-  decoyForbiddenResponse,
-  isDecoyPath,
-  runDailyDigest,
-  scheduleHoneypotLog,
-} from "./honeypot";
 import {
   getTelemetrySummary,
   postTelemetryEvents,
