@@ -135,18 +135,12 @@ export function audioBytesPerSecondForEstimate(
     const sampleRate = Number(
       upstreamUrl.searchParams.get("sample_rate") ?? "16000",
     );
-    const channels = Number(
-      upstreamUrl.searchParams.get("channels") ?? "1",
-    );
+    const channels = Number(upstreamUrl.searchParams.get("channels") ?? "1");
     if (Number.isFinite(sampleRate) && sampleRate > 0) {
       return sampleRate * Math.max(1, channels) * 2;
     }
   }
-  if (
-    type === "audio/webm" ||
-    type === "audio/ogg" ||
-    type === "audio/flac"
-  ) {
+  if (type === "audio/webm" || type === "audio/ogg" || type === "audio/flac") {
     return 16_000;
   }
   return ESTIMATE_BYTES_PER_SECOND_MP3;
@@ -390,10 +384,8 @@ export async function proxyLiveListen(
       finish(1000, "client gone", "upstream");
     }
   };
-  server.onclose = (event) =>
-    finish(event.code, event.reason, "client");
-  upstream.onclose = (event) =>
-    finish(event.code, event.reason, "upstream");
+  server.onclose = (event) => finish(event.code, event.reason, "client");
+  upstream.onclose = (event) => finish(event.code, event.reason, "upstream");
   server.onerror = () => finish(1011, "client error", "client");
   upstream.onerror = () => finish(1011, "Deepgram error", "upstream");
 

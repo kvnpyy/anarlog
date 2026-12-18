@@ -96,9 +96,7 @@ export function installKey(installId: string): string {
 }
 
 function secondsChunkAmount(charges: LimitCharge[]): number {
-  return (
-    charges.find(({ rule }) => rule.unit === "seconds")?.amount ?? 0
-  );
+  return charges.find(({ rule }) => rule.unit === "seconds")?.amount ?? 0;
 }
 
 /** Deepgram-billed seconds from wall-clock connection time and channel count. */
@@ -107,15 +105,11 @@ export function liveBilledSeconds(wallMs: number, channels: number): number {
 }
 
 /** Total billed seconds recorded across periodic STT reservations (first charge amount × count). */
-export function reservedLiveBilledSeconds(
-  reservations: Reservation[],
-): number {
+export function reservedLiveBilledSeconds(reservations: Reservation[]): number {
   if (reservations.length === 0) {
     return 0;
   }
-  return (
-    secondsChunkAmount(reservations[0].install) * reservations.length
-  );
+  return secondsChunkAmount(reservations[0].install) * reservations.length;
 }
 
 /**
