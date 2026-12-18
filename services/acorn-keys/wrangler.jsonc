@@ -10,6 +10,9 @@
     "head_sampling_rate": 1,
     "traces": { "enabled": true },
   },
+  "limits": {
+    "cpu_ms": 300000,
+  },
   "durable_objects": {
     "bindings": [{ "name": "LIMITER", "class_name": "UsageLimiter" }],
   },

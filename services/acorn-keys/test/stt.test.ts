@@ -156,6 +156,33 @@ describe("batch transcription", () => {
     } as RequestInit);
     expect(response.status).toBe(411);
   });
+
+  it("reserves PCM duration for stereo wav uploads, not mp3 byte rate", async () => {
+    const capped = withLimits({ stt: { freeDailySeconds: 8000 } });
+    const { token } = await registerInstall(capped);
+    const spy = mockFetch(() =>
+      Response.json({
+        metadata: { duration: 600, channels: 2 },
+        results: {},
+      }),
+    );
+    const tenMinStereo = 10 * 60 * 16_000 * 2 * 2;
+    const { response } = await call(
+      `${PATH}?model=nova-3&multichannel=true&channels=2&sample_rate=16000&encoding=linear16`,
+      {
+        method: "POST",
+        token,
+        headers: {
+          "content-type": "audio/wav",
+          "content-length": String(tenMinStereo),
+        },
+        body: new Uint8Array(256),
+      },
+      capped,
+    );
+    expect(response.status).toBe(200);
+    expect(spy).toHaveBeenCalled();
+  });
 });
 
 describe("live transcription", () => {
