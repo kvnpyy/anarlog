@@ -5,11 +5,20 @@ import {
   sttInstallRules,
 } from "./config";
 import { HttpError } from "./errors";
-import { installKey, type Reservation, reserve, settle } from "./meter";
+import {
+  installKey,
+  liveBilledSeconds,
+  type Reservation,
+  reconcileLiveBilling,
+  refundReservedSeconds,
+  reserve,
+  settle,
+} from "./meter";
 
 const DEEPGRAM_LISTEN_URL = "https://api.deepgram.com/v1/listen";
 // Acorn uploads 64 kbps mp3, so size / 8000 approximates the duration for the up-front reservation.
-const ESTIMATE_BYTES_PER_SECOND = 8_000;
+const ESTIMATE_BYTES_PER_SECOND_MP3 = 8_000;
+const CLOSE_STREAM = '{"type":"CloseStream"}';
 
 const PASSTHROUGH_PARAMS = new Set([
   "model",
@@ -85,6 +94,80 @@ export function billedChannels(url: URL): number {
   return Number.isFinite(channels) && channels >= 1
     ? Math.min(Math.floor(channels), 8)
     : 1;
+}
+
+function pcmBytesPerSecond(url: URL): number | undefined {
+  const encoding = url.searchParams.get("encoding")?.toLowerCase();
+  const sampleRate = Number(url.searchParams.get("sample_rate") ?? "16000");
+  const channels = Number(url.searchParams.get("channels") ?? "1");
+  if (
+    !Number.isFinite(sampleRate) ||
+    sampleRate <= 0 ||
+    !Number.isFinite(channels) ||
+    channels <= 0
+  ) {
+    return undefined;
+  }
+  const bytesPerSample =
+    encoding === "linear32" || encoding === "flac32" ? 4 : 2;
+  if (
+    encoding === "linear16" ||
+    encoding === "linear32" ||
+    encoding === "flac" ||
+    encoding === "flac32"
+  ) {
+    return sampleRate * channels * bytesPerSample;
+  }
+  return undefined;
+}
+
+/** Conservative byte rate for upfront batch quota checks (larger rate → shorter estimate). */
+export function audioBytesPerSecondForEstimate(
+  contentType: string | null,
+  upstreamUrl: URL,
+): number {
+  const pcm = pcmBytesPerSecond(upstreamUrl);
+  if (pcm !== undefined) {
+    return pcm;
+  }
+  const type = (contentType ?? "").split(";")[0].trim().toLowerCase();
+  if (type === "audio/wav" || type === "audio/x-wav") {
+    const sampleRate = Number(
+      upstreamUrl.searchParams.get("sample_rate") ?? "16000",
+    );
+    const channels = Number(
+      upstreamUrl.searchParams.get("channels") ?? "1",
+    );
+    if (Number.isFinite(sampleRate) && sampleRate > 0) {
+      return sampleRate * Math.max(1, channels) * 2;
+    }
+  }
+  if (
+    type === "audio/webm" ||
+    type === "audio/ogg" ||
+    type === "audio/flac"
+  ) {
+    return 16_000;
+  }
+  return ESTIMATE_BYTES_PER_SECOND_MP3;
+}
+
+export function estimateBatchBilledSeconds(
+  contentLength: number,
+  contentType: string | null,
+  upstreamUrl: URL,
+  limits: Limits,
+): number {
+  const channels = billedChannels(upstreamUrl);
+  const bytesPerSecond = audioBytesPerSecondForEstimate(
+    contentType,
+    upstreamUrl,
+  );
+  const duration = Math.max(
+    limits.stt.meterChunkSeconds,
+    Math.ceil(contentLength / bytesPerSecond),
+  );
+  return duration * channels;
 }
 
 function chunkCharges(limits: Limits, seconds: number) {
@@ -183,7 +266,7 @@ export async function proxyLiveListen(
       },
     });
   } catch {
-    await settle(env, opening, "seconds", 0);
+    await refundReservedSeconds(env, opening);
     throw new HttpError(
       502,
       "upstream_unreachable",
@@ -192,7 +275,7 @@ export async function proxyLiveListen(
   }
   const upstream = upstreamResponse.webSocket;
   if (!upstream) {
-    await settle(env, opening, "seconds", 0);
+    await refundReservedSeconds(env, opening);
     const failure = upstreamFailure(
       upstreamResponse.status,
       await upstreamResponse.text().catch(() => ""),
@@ -217,6 +300,13 @@ export async function proxyLiveListen(
   const done = new Promise<void>((resolve) => {
     resolveDone = resolve;
   });
+
+  const syncBilling = () =>
+    reconcileLiveBilling(
+      env,
+      reservations,
+      liveBilledSeconds(Date.now() - openedAt, channels),
+    );
 
   const finish = (
     code: number | undefined,
@@ -250,67 +340,64 @@ export async function proxyLiveListen(
     }
     cutoffReason = reason;
     try {
-      upstream.send(JSON.stringify({ type: "CloseStream" }));
+      upstream.send(CLOSE_STREAM);
     } catch {
       // Upstream already closed.
     }
     setTimeout(() => finish(1008, reason, "upstream"), 5_000);
   };
 
-  // Each tick buys the next chunk of audio time before the current one runs out.
+  const onMeterTick = async () => {
+    if (closed) {
+      return;
+    }
+    try {
+      await syncBilling();
+      if (closed) {
+        return;
+      }
+      const next = chunkCharges(limits, chunkSeconds);
+      const reservation = await reserve(env, key, next.install, next.global);
+      if (closed) {
+        await refundReservedSeconds(env, reservation);
+        return;
+      }
+      reservations.push(reservation);
+    } catch (error: unknown) {
+      cutOff(
+        error instanceof HttpError
+          ? error.message
+          : "Transcription limit reached.",
+      );
+    }
+  };
+
   meterTimer = setInterval(() => {
-    const next = chunkCharges(limits, chunkSeconds);
-    reserve(env, key, next.install, next.global).then(
-      (reservation) => reservations.push(reservation),
-      (error: unknown) =>
-        cutOff(
-          error instanceof HttpError
-            ? error.message
-            : "Transcription limit reached.",
-        ),
-    );
+    void onMeterTick();
   }, limits.stt.meterChunkSeconds * 1000);
 
-  server.addEventListener("message", (event) => {
+  server.onmessage = (event) => {
     try {
       upstream.send(event.data);
     } catch {
       finish(1011, "Deepgram connection closed", "client");
     }
-  });
-  upstream.addEventListener("message", (event) => {
+  };
+  upstream.onmessage = (event) => {
     try {
       server.send(event.data);
     } catch {
       finish(1000, "client gone", "upstream");
     }
-  });
-  server.addEventListener("close", (event) =>
-    finish(event.code, event.reason, "client"),
-  );
-  upstream.addEventListener("close", (event) =>
-    finish(event.code, event.reason, "upstream"),
-  );
-  server.addEventListener("error", () =>
-    finish(1011, "client error", "client"),
-  );
-  upstream.addEventListener("error", () =>
-    finish(1011, "Deepgram error", "upstream"),
-  );
+  };
+  server.onclose = (event) =>
+    finish(event.code, event.reason, "client");
+  upstream.onclose = (event) =>
+    finish(event.code, event.reason, "upstream");
+  server.onerror = () => finish(1011, "client error", "client");
+  upstream.onerror = () => finish(1011, "Deepgram error", "upstream");
 
-  ctx.waitUntil(
-    done.then(async () => {
-      const actual = Math.ceil((Date.now() - openedAt) / 1000) * channels;
-      const reserved = reservations.length * chunkSeconds;
-      const last = reservations[reservations.length - 1];
-      await settle(
-        env,
-        last,
-        "seconds",
-        Math.max(0, chunkSeconds - (reserved - actual)),
-      );
-    }),
-  );
+  ctx.waitUntil(done.then(() => syncBilling()));
 
   return new Response(null, { status: 101, webSocket: client });
 }
@@ -342,12 +429,13 @@ export async function proxyBatchListen(
   }
 
   const upstreamUrl = upstreamListenUrl(new URL(request.url), limits);
-  const channels = billedChannels(upstreamUrl);
-  const estimate =
-    Math.max(
-      limits.stt.meterChunkSeconds,
-      Math.ceil(contentLength / ESTIMATE_BYTES_PER_SECOND),
-    ) * channels;
+  const contentType = request.headers.get("content-type");
+  const estimate = estimateBatchBilledSeconds(
+    contentLength,
+    contentType,
+    upstreamUrl,
+    limits,
+  );
   const precheck = chunkCharges(limits, estimate);
   const reservation = await reserve(
     env,
@@ -363,8 +451,7 @@ export async function proxyBatchListen(
       headers: {
         Authorization: `Token ${env.DEEPGRAM_API_KEY}`,
         Accept: "application/json",
-        "Content-Type":
-          request.headers.get("content-type") ?? "application/octet-stream",
+        "Content-Type": contentType ?? "application/octet-stream",
         "Content-Length": String(contentLength),
       },
       body: request.body,
@@ -388,6 +475,7 @@ export async function proxyBatchListen(
     return failure;
   }
 
+  const channels = billedChannels(upstreamUrl);
   let duration = 0;
   try {
     const metadata = (

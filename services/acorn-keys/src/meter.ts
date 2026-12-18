@@ -94,3 +94,74 @@ export function charge(rules: LimitRule[], amount: number): LimitCharge[] {
 export function installKey(installId: string): string {
   return `install:${installId}`;
 }
+
+function secondsChunkAmount(charges: LimitCharge[]): number {
+  return (
+    charges.find(({ rule }) => rule.unit === "seconds")?.amount ?? 0
+  );
+}
+
+/** Deepgram-billed seconds from wall-clock connection time and channel count. */
+export function liveBilledSeconds(wallMs: number, channels: number): number {
+  return Math.ceil(Math.max(0, wallMs) / 1000) * channels;
+}
+
+/** Total billed seconds recorded across periodic STT reservations (first charge amount × count). */
+export function reservedLiveBilledSeconds(
+  reservations: Reservation[],
+): number {
+  if (reservations.length === 0) {
+    return 0;
+  }
+  return (
+    secondsChunkAmount(reservations[0].install) * reservations.length
+  );
+}
+
+/**
+ * Moves install/global STT counters for this live session from the reserved
+ * total to {@link actualBilledSeconds} without waiting for a clean close.
+ */
+export async function reconcileLiveBilling(
+  env: Env,
+  reservations: Reservation[],
+  actualBilledSeconds: number,
+): Promise<void> {
+  if (reservations.length === 0) {
+    return;
+  }
+  const template = reservations[0];
+  const chunk = secondsChunkAmount(template.install);
+  const charged = chunk * reservations.length;
+  const delta = actualBilledSeconds - charged;
+  if (delta === 0) {
+    return;
+  }
+
+  const installDelta = template.install
+    .filter(({ rule }) => rule.unit === "seconds")
+    .map(({ rule }) => ({ rule, amount: delta }));
+  const globalDelta = template.global
+    .filter(({ rule }) => rule.unit === "seconds")
+    .map(({ rule }) => ({ rule, amount: delta }));
+
+  await Promise.all([
+    installDelta.length > 0
+      ? env.LIMITER.getByName(template.installKey).adjust(
+          installDelta,
+          template.at,
+        )
+      : undefined,
+    globalDelta.length > 0
+      ? env.LIMITER.getByName("global").adjust(globalDelta, template.at)
+      : undefined,
+  ]);
+}
+
+/** Drops upfront STT seconds from a reservation that never started streaming. */
+export async function refundReservedSeconds(
+  env: Env,
+  reservation: Reservation,
+): Promise<void> {
+  await settle(env, reservation, "seconds", 0);
+}
