@@ -1831,6 +1831,10 @@ msgstr ""
 msgid "Disconnect private repo access."
 msgstr ""
 
+#: src/sidebar/acorn-linkedin-nudge.tsx
+msgid "Dismiss LinkedIn offer"
+msgstr ""
+
 #: src/main/windows-title-bar.tsx
 #: src/settings/imports/index.tsx
 msgid "Documentation"
