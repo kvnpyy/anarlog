@@ -202,6 +202,11 @@ export const SETTING_DEFINITIONS = {
     path: ["general", "acorn_linkedin_granted_at"],
     default: "" as string,
   },
+  acorn_linkedin_nudge_dismissed_at: {
+    type: "string",
+    path: ["general", "acorn_linkedin_nudge_dismissed_at"],
+    default: "" as string,
+  },
   ai_language: {
     type: "string",
     path: ["language", "ai_language"],

@@ -1,13 +1,8 @@
 import { CircleNotch } from "@phosphor-icons/react";
-import { useMutation } from "@tanstack/react-query";
 
 import { Button } from "@anlg/ui/components/ui/button";
 
-import {
-  grantLinkedInFollow,
-  LINKEDIN_CHECK_MS,
-  openLinkedInCompanyPage,
-} from "~/auth/acorn-linkedin";
+import { useAcornLinkedInFollow } from "~/shared/acorn-linkedin-follow";
 import { useConfigValues } from "~/shared/config";
 import { PRODUCT_NAME } from "~/shared/product";
 
@@ -15,15 +10,7 @@ export function AcornLinkedInCard() {
   const { acorn_linkedin_granted_at: grantedAt } = useConfigValues([
     "acorn_linkedin_granted_at",
   ]);
-  const follow = useMutation({
-    mutationFn: async () => {
-      await openLinkedInCompanyPage();
-      await new Promise((resolve) =>
-        window.setTimeout(resolve, LINKEDIN_CHECK_MS),
-      );
-      await grantLinkedInFollow();
-    },
-  });
+  const follow = useAcornLinkedInFollow();
   const granted = Boolean(grantedAt) || follow.isSuccess;
 
   return (
