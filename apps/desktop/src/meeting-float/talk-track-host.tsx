@@ -9,9 +9,9 @@ import {
 
 import {
   applyTalkTrackLiveUpdate,
-  buildTalkTrackMeetingMeta,
   buildTalkTrackPrompt,
   createTalkTrackHostState,
+  createTalkTrackMeetingMetaLoader,
   markTalkTrackJudged,
   parseTalkTrackReply,
   recordTalkTrackShown,
@@ -19,7 +19,6 @@ import {
   talkTrackJudgeDelayMs,
   talkTrackSampleReady,
   type TalkTrackHostState,
-  type TalkTrackMeetingMeta,
   type TalkTrackProfileContext,
   type TalkTrackSegment,
 } from "./talk-track";
@@ -135,12 +134,16 @@ export function TalkTrackHost() {
     }
 
     let hostState: TalkTrackHostState = createTalkTrackHostState();
-    let meetingMeta: TalkTrackMeetingMeta = {};
-    let meetingMetaSessionId: string | null = null;
-    let meetingMetaPromise: Promise<TalkTrackMeetingMeta> | null = null;
+    const meetingMetaLoader = createTalkTrackMeetingMetaLoader((sessionId) =>
+      loadSessionContentSnapshot(sessionId),
+    );
     let judgeTimer: ReturnType<typeof setTimeout> | null = null;
     let hideTimer: ReturnType<typeof setTimeout> | null = null;
     let judgeGeneration = 0;
+
+    const invalidateJudgeWork = () => {
+      judgeGeneration += 1;
+    };
 
     const clearJudgeTimer = () => {
       if (judgeTimer) {
@@ -158,28 +161,6 @@ export function TalkTrackHost() {
       judgeTimer = setTimeout(() => {
         void judge();
       }, delayMs);
-    };
-
-    const resolveMeetingMeta = async (sessionId: string | null) => {
-      if (!sessionId) {
-        meetingMeta = {};
-        meetingMetaSessionId = null;
-        return meetingMeta;
-      }
-      if (meetingMetaSessionId === sessionId) {
-        return meetingMeta;
-      }
-      if (!meetingMetaPromise) {
-        meetingMetaPromise = loadSessionContentSnapshot(sessionId)
-          .then((snapshot) => buildTalkTrackMeetingMeta(snapshot))
-          .catch(() => ({}))
-          .finally(() => {
-            meetingMetaPromise = null;
-          });
-      }
-      meetingMeta = await meetingMetaPromise;
-      meetingMetaSessionId = sessionId;
-      return meetingMeta;
     };
 
     const judge = async () => {
@@ -218,13 +199,17 @@ export function TalkTrackHost() {
 
       hostState = markTalkTrackJudged(hostState, segments);
       const generation = ++judgeGeneration;
+      const sessionId = hostState.sessionId;
       try {
-        const sessionId = hostState.sessionId;
-        const meeting = await resolveMeetingMeta(sessionId);
-        if (cancelled || generation !== judgeGeneration) {
+        const meeting = await meetingMetaLoader.resolve(sessionId ?? "");
+        if (
+          cancelled ||
+          generation !== judgeGeneration ||
+          sessionId !== hostState.sessionId
+        ) {
           return;
         }
-        const { system, prompt } = buildTalkTrackPrompt({
+        const { system, prompt, contextText } = buildTalkTrackPrompt({
           segments,
           profile: profileRef.current,
           meeting,
@@ -236,14 +221,20 @@ export function TalkTrackHost() {
           system,
           prompt,
         });
-        const line = parseTalkTrackReply(result.text);
         if (
-          !line ||
           cancelled ||
           generation !== judgeGeneration ||
           introOpen.current ||
-          !enabledRef.current
+          !enabledRef.current ||
+          sessionId !== hostState.sessionId
         ) {
+          return;
+        }
+        const line = parseTalkTrackReply(result.text, {
+          contextText,
+          priorTips: hostState.priorTips,
+        });
+        if (!line) {
           return;
         }
         hostState = recordTalkTrackShown(hostState, {
@@ -273,12 +264,24 @@ export function TalkTrackHost() {
     };
 
     const unsubscribe = listenerStore.subscribe((state) => {
-      if (cancelled || introOpen.current || !enabledRef.current) {
+      if (cancelled || introOpen.current) {
+        return;
+      }
+      if (!enabledRef.current) {
+        invalidateJudgeWork();
+        clearJudgeTimer();
         return;
       }
       const liveActive = state.live.status === "active";
       const sessionId = state.live.sessionId;
       const segments = state.liveSegments as LiveSegment[];
+      if (
+        hostState.sessionId &&
+        sessionId &&
+        hostState.sessionId !== sessionId
+      ) {
+        meetingMetaLoader.clear();
+      }
       const update = applyTalkTrackLiveUpdate(hostState, {
         liveActive,
         sessionId,
@@ -286,9 +289,11 @@ export function TalkTrackHost() {
         now: Date.now(),
       });
       hostState = update.state;
+      if (update.invalidateJudge) {
+        invalidateJudgeWork();
+      }
       if (!liveActive) {
-        meetingMeta = {};
-        meetingMetaSessionId = null;
+        meetingMetaLoader.clear();
         clearJudgeTimer();
         if (shownTipId.current) {
           shownTipId.current = null;
@@ -296,8 +301,8 @@ export function TalkTrackHost() {
         }
         return;
       }
-      if (sessionId && meetingMetaSessionId !== sessionId) {
-        void resolveMeetingMeta(sessionId);
+      if (sessionId) {
+        void meetingMetaLoader.resolve(sessionId);
       }
       if (update.resetTimers) {
         clearJudgeTimer();
@@ -309,13 +314,14 @@ export function TalkTrackHost() {
 
     return () => {
       cancelled = true;
-      judgeGeneration += 1;
+      invalidateJudgeWork();
       clearJudgeTimer();
       if (hideTimer) {
         clearTimeout(hideTimer);
       }
       unsubscribe();
       unlisteners.forEach((unlisten) => unlisten());
+      meetingMetaLoader.clear();
       void hide();
     };
   });

@@ -23,7 +23,7 @@ pub struct TalkTrackState {
 pub const WINDOW_LABEL: &str = "talk-track";
 
 const TIP_WIDTH: f64 = 232.0;
-const TIP_HEIGHT: f64 = 86.0;
+const TIP_HEIGHT: f64 = 108.0;
 const INTRO_WIDTH: f64 = 248.0;
 const INTRO_HEIGHT: f64 = 116.0;
 // Matches the recording pill's visible edge, not its window frame.

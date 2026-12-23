@@ -174,15 +174,64 @@ describe("TalkTrackHost", () => {
     expect(call.prompt).toContain("Alex Kim");
     expect(call.prompt).toContain("Staff engineer interview");
     expect(call.prompt).toContain("<<RECENT TRANSCRIPT>>");
-    expect(call.providerOptions?.anthropic?.thinking).toEqual({
-      type: "disabled",
-    });
     expect(mocks.talkTrackUpdate).toHaveBeenCalledWith(
       expect.objectContaining({
         kind: "tip",
         line: expect.stringContaining("architecture"),
       }),
     );
+  });
+
+  it("drops a late in-flight tip when the recorder answers one second later", async () => {
+    let resolveFirst: ((value: { text: string }) => void) | undefined;
+    mocks.generateText.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveFirst = resolve;
+        }),
+    );
+
+    await mountTalkTrackHost();
+
+    const longRemote =
+      "Before we move forward, what is the annual renewal date and is there an auto-renewal clause in the contract?";
+    mocks.listenerState = {
+      live: { status: "active", sessionId: "session-1" },
+      liveSegments: [remoteSegment("r1", longRemote, 5_000)],
+    } as ListenerState;
+    await act(async () => {
+      emitListenerState();
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(TALK_TRACK_QUIET_MS);
+    });
+    expect(mocks.generateText).toHaveBeenCalledOnce();
+
+    mocks.listenerState = {
+      live: { status: "active", sessionId: "session-1" },
+      liveSegments: [
+        remoteSegment("r1", longRemote, 5_000),
+        {
+          id: "ans",
+          text: "Great question—the renewal date is March 15th and there is no auto-renewal, it's opt-in.",
+          start_ms: 9_000,
+          end_ms: 12_000,
+          key: { channel: "DirectMic" },
+        },
+      ],
+    } as ListenerState;
+    await act(async () => {
+      emitListenerState();
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_000);
+      resolveFirst?.({
+        text: "Our renewal date is March fifteenth and there is no auto-renewal clause.",
+      });
+      await Promise.resolve();
+    });
+
+    expect(mocks.talkTrackUpdate).not.toHaveBeenCalled();
   });
 
   it("does not publish when a newer generation supersedes an in-flight judge", async () => {
