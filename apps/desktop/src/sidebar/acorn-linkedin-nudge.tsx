@@ -1,4 +1,5 @@
 import { t } from "@lingui/core/macro";
+import { Trans } from "@lingui/react/macro";
 import { CircleNotch, LinkedinLogo, X } from "@phosphor-icons/react";
 
 import { Button } from "@anlg/ui/components/ui/button";
@@ -60,10 +61,10 @@ export function AcornLinkedInSidebarNudge() {
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-sm leading-5 font-medium">
-            Follow {PRODUCT_NAME} on LinkedIn
+            <Trans>Unlock 1 free month of Pro</Trans>
           </p>
           <p className="text-muted-foreground mt-0.5 text-xs leading-4">
-            Get 1 month of Pro on this Mac — same offer as in Settings.
+            <Trans>Just follow {PRODUCT_NAME} on LinkedIn.</Trans>
           </p>
           {follow.isPending ? (
             <p className="text-muted-foreground mt-2 flex items-center gap-2 text-xs">
@@ -79,7 +80,7 @@ export function AcornLinkedInSidebarNudge() {
               onClick={() => follow.mutate()}
               type="button"
             >
-              Follow on LinkedIn
+              <Trans>Follow on LinkedIn</Trans>
             </Button>
           )}
           {follow.isError ? (
