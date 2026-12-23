@@ -72,6 +72,9 @@ html[data-live-caption] #root {
     4s
   ) ease-in-out forwards;
   --animate-kbd-press: kbd-press 0.4s ease-out forwards;
+  --animate-linkedin-nudge-glow: linkedin-nudge-glow 4s ease-in-out infinite;
+  --animate-linkedin-nudge-card-soft: linkedin-nudge-card-soft 4s ease-in-out
+    infinite;
 
   --animate-wiggle: wiggle 1s ease-in-out infinite;
 
@@ -114,6 +117,22 @@ html[data-live-caption] #root {
     100% {
       -webkit-mask-position: -20% 0%;
       mask-position: -20% 0%;
+    }
+  }
+  @keyframes linkedin-nudge-glow {
+    0%, 100% {
+      box-shadow: 0 0 0 0 rgb(10 102 194 / 0);
+    }
+    50% {
+      box-shadow: 0 0 0 3px rgb(10 102 194 / 0.16);
+    }
+  }
+  @keyframes linkedin-nudge-card-soft {
+    0%, 100% {
+      box-shadow: 0 0 0 0 rgb(10 102 194 / 0);
+    }
+    50% {
+      box-shadow: 0 0 14px -2px rgb(10 102 194 / 0.12);
     }
   }
   @keyframes reveal-left {

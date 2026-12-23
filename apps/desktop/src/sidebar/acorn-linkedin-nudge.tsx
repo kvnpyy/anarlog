@@ -39,13 +39,22 @@ export function AcornLinkedInSidebarNudge() {
     <div
       data-testid="acorn-linkedin-sidebar-nudge"
       className={cn([
-        "border-border/70 bg-muted/30 mx-2 mb-1 rounded-xl border p-3",
+        "group/linkedin-nudge border-border/70 bg-muted/30",
+        "mx-2 mb-1 rounded-xl border p-3",
+        "animate-linkedin-nudge-card-soft hover:[animation-play-state:paused]",
+        "motion-reduce:animate-none",
       ])}
     >
       <div className="flex items-start gap-2">
         <span
           aria-hidden="true"
-          className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#0A66C2]/10 text-[#0A66C2]"
+          className={cn([
+            "flex size-8 shrink-0 items-center justify-center rounded-lg",
+            "bg-[#0A66C2]/10 text-[#0A66C2]",
+            "animate-linkedin-nudge-glow",
+            "group-hover/linkedin-nudge:[animation-play-state:paused]",
+            "motion-reduce:animate-none",
+          ])}
         >
           <LinkedinLogo size={18} weight="fill" />
         </span>
