@@ -71,6 +71,10 @@ vi.mock("~/sidebar/shared-notes", () => ({
   SharedNotesNav: () => <div data-testid="shared-notes-nav" />,
 }));
 
+vi.mock("./acorn-linkedin-nudge", () => ({
+  AcornLinkedInSidebarNudge: () => null,
+}));
+
 import { LeftSidebar } from "./index";
 
 describe("LeftSidebar", () => {

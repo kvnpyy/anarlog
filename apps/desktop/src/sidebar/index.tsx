@@ -2,6 +2,7 @@ import { type ReactNode } from "react";
 
 import { cn } from "@anlg/utils";
 
+import { AcornLinkedInSidebarNudge } from "./acorn-linkedin-nudge";
 import { AutomationsNav } from "./automations";
 import { CalendarNav } from "./calendar";
 import { ContactsNav } from "./contacts";
@@ -85,7 +86,12 @@ export function LeftSidebar({
             <SharedNotesNav />
           )}
         </div>
-        {isTimelineSidebarLayout ? <SidebarUserFooter /> : null}
+        {isTimelineSidebarLayout ? (
+          <>
+            <AcornLinkedInSidebarNudge />
+            <SidebarUserFooter />
+          </>
+        ) : null}
       </div>
     </div>
   );
