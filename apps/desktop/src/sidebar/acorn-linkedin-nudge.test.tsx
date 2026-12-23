@@ -69,6 +69,8 @@ describe("AcornLinkedInSidebarNudge", () => {
   it("renders for eligible free users", () => {
     renderNudge();
     expect(screen.getByTestId("acorn-linkedin-sidebar-nudge")).toBeTruthy();
+    expect(screen.getByText("Unlock 1 free month of Pro")).toBeTruthy();
+    expect(screen.getByText("Just follow Acorn on LinkedIn.")).toBeTruthy();
     expect(
       screen.getByRole("button", { name: "Follow on LinkedIn" }),
     ).toBeTruthy();
