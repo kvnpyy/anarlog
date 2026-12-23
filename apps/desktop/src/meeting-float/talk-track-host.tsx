@@ -8,24 +8,31 @@ import {
 } from "@anlg/plugin-windows";
 
 import {
-  isOtherSpeakerChannel,
-  isRecorderChannel,
+  applyTalkTrackLiveUpdate,
+  buildTalkTrackMeetingMeta,
+  buildTalkTrackPrompt,
+  createTalkTrackHostState,
+  markTalkTrackJudged,
   parseTalkTrackReply,
-  TALK_TRACK_COOLDOWN_MS,
-  TALK_TRACK_QUIET_MS,
+  recordTalkTrackShown,
+  talkTrackGenerateRequestOptions,
+  talkTrackJudgeDelayMs,
   talkTrackSampleReady,
+  type TalkTrackHostState,
+  type TalkTrackMeetingMeta,
+  type TalkTrackProfileContext,
+  type TalkTrackSegment,
 } from "./talk-track";
 
 import { useLanguageModel } from "~/ai/hooks/useLLMConnection";
+import { readUserProfile } from "~/chat/context/user-profile";
+import { loadSessionContentSnapshot } from "~/session/content-queries";
 import { setSettingValue } from "~/settings/queries";
-import { useConfigValue } from "~/shared/config";
+import { useConfigValue, useConfigValues } from "~/shared/config";
 import { useLatestRef } from "~/shared/hooks/useLatestRef";
 import { useMountEffect } from "~/shared/hooks/useMountEffect";
 import { listenerStore } from "~/store/zustand/listener/instance";
 
-// The host is mounted with the shell, outside AuthProvider. The model hook
-// throws there, which blanks the whole window. The layout sets this once
-// sign-in context exists.
 let talkTrackModel: ReturnType<typeof useLanguageModel> = null;
 
 export function TalkTrackModelBridge() {
@@ -45,15 +52,22 @@ export function TalkTrackModelBridge() {
 
 const INTRO_SEEN_KEY = "acorn:talk-tracks-intro-seen";
 
-type LiveSegment = {
-  id: string;
-  text: string;
-  key?: { channel?: string };
-};
+const PROFILE_KEYS = [
+  "user_profile_name",
+  "user_profile_role",
+  "user_profile_department",
+  "user_profile_context",
+] as const;
+
+type LiveSegment = TalkTrackSegment;
 
 export function TalkTrackHost() {
   const enabled = useConfigValue("talk_tracks_enabled") !== false;
   const enabledRef = useLatestRef(enabled);
+  const profileValues = useConfigValues([...PROFILE_KEYS]);
+  const profileRef = useLatestRef(
+    readUserProfile(profileValues) satisfies TalkTrackProfileContext,
+  );
   const introOpen = useRef(false);
   const shownTipId = useRef<string | null>(null);
 
@@ -120,11 +134,10 @@ export function TalkTrackHost() {
       });
     }
 
-    let judgedText = "";
-    let pendingText = "";
-    let pendingRecorder = "";
-    let lastChangeAt = 0;
-    let lastShownAt = 0;
+    let hostState: TalkTrackHostState = createTalkTrackHostState();
+    let meetingMeta: TalkTrackMeetingMeta = {};
+    let meetingMetaSessionId: string | null = null;
+    let meetingMetaPromise: Promise<TalkTrackMeetingMeta> | null = null;
     let judgeTimer: ReturnType<typeof setTimeout> | null = null;
     let hideTimer: ReturnType<typeof setTimeout> | null = null;
     let judgeGeneration = 0;
@@ -136,52 +149,92 @@ export function TalkTrackHost() {
       }
     };
 
+    const scheduleJudge = (delayMs: number) => {
+      clearJudgeTimer();
+      if (delayMs <= 0) {
+        void judge();
+        return;
+      }
+      judgeTimer = setTimeout(() => {
+        void judge();
+      }, delayMs);
+    };
+
+    const resolveMeetingMeta = async (sessionId: string | null) => {
+      if (!sessionId) {
+        meetingMeta = {};
+        meetingMetaSessionId = null;
+        return meetingMeta;
+      }
+      if (meetingMetaSessionId === sessionId) {
+        return meetingMeta;
+      }
+      if (!meetingMetaPromise) {
+        meetingMetaPromise = loadSessionContentSnapshot(sessionId)
+          .then((snapshot) => buildTalkTrackMeetingMeta(snapshot))
+          .catch(() => ({}))
+          .finally(() => {
+            meetingMetaPromise = null;
+          });
+      }
+      meetingMeta = await meetingMetaPromise;
+      meetingMetaSessionId = sessionId;
+      return meetingMeta;
+    };
+
     const judge = async () => {
       const languageModel = talkTrackModel;
-      const text = pendingText;
-      const recorder = pendingRecorder;
+      const pending = hostState.pending;
       const now = Date.now();
+      const segments = pending?.segments ?? [];
       if (
         cancelled ||
         introOpen.current ||
         !enabledRef.current ||
         !languageModel ||
+        !pending
+      ) {
+        return;
+      }
+      if (
         !talkTrackSampleReady({
-          text,
-          judgedText,
+          segments,
+          judgedRemoteEndMs: hostState.judgedRemoteEndMs,
           now,
-          lastChangeAt,
-          lastShownAt,
+          lastRemoteChangeAt: hostState.lastRemoteChangeAt,
+          lastShownAt: hostState.lastShownAt,
         })
       ) {
-        const cooldownLeft =
-          lastShownAt > 0 ? TALK_TRACK_COOLDOWN_MS - (now - lastShownAt) : 0;
-        if (!cancelled && enabledRef.current && cooldownLeft > 0) {
-          judgeTimer = setTimeout(() => {
-            void judge();
-          }, cooldownLeft);
-        } else if (
-          !cancelled &&
-          enabledRef.current &&
-          now - lastChangeAt < TALK_TRACK_QUIET_MS
-        ) {
-          judgeTimer = setTimeout(() => {
-            void judge();
-          }, TALK_TRACK_QUIET_MS);
+        const delay = talkTrackJudgeDelayMs({
+          now,
+          lastRemoteChangeAt: hostState.lastRemoteChangeAt,
+          lastShownAt: hostState.lastShownAt,
+        });
+        if (!cancelled && enabledRef.current && delay > 0) {
+          scheduleJudge(delay);
         }
         return;
       }
 
-      judgedText = text;
+      hostState = markTalkTrackJudged(hostState, segments);
       const generation = ++judgeGeneration;
       try {
+        const sessionId = hostState.sessionId;
+        const meeting = await resolveMeetingMeta(sessionId);
+        if (cancelled || generation !== judgeGeneration) {
+          return;
+        }
+        const { system, prompt } = buildTalkTrackPrompt({
+          segments,
+          profile: profileRef.current,
+          meeting,
+          priorTips: hostState.priorTips,
+        });
         const result = await generateText({
           model: languageModel,
-          maxRetries: 0,
-          maxOutputTokens: 28,
-          system:
-            "You help the person recording a live call. Reply with exactly NONE when nothing important was missed. Otherwise reply with one sentence of at most 14 words they could say to clarify or confirm something they skipped. No quotes or preamble.",
-          prompt: `Other person: ${text}\nPerson recording: ${recorder || "(nothing recent)"}`,
+          ...talkTrackGenerateRequestOptions(),
+          system,
+          prompt,
         });
         const line = parseTalkTrackReply(result.text);
         if (
@@ -193,7 +246,11 @@ export function TalkTrackHost() {
         ) {
           return;
         }
-        lastShownAt = Date.now();
+        hostState = recordTalkTrackShown(hostState, {
+          segments,
+          line,
+          now: Date.now(),
+        });
         shownTipId.current = String(generation);
         await publish({
           kind: "tip",
@@ -219,31 +276,35 @@ export function TalkTrackHost() {
       if (cancelled || introOpen.current || !enabledRef.current) {
         return;
       }
-      if (state.live.status !== "active") {
+      const liveActive = state.live.status === "active";
+      const sessionId = state.live.sessionId;
+      const segments = state.liveSegments as LiveSegment[];
+      const update = applyTalkTrackLiveUpdate(hostState, {
+        liveActive,
+        sessionId,
+        segments,
+        now: Date.now(),
+      });
+      hostState = update.state;
+      if (!liveActive) {
+        meetingMeta = {};
+        meetingMetaSessionId = null;
         clearJudgeTimer();
-        pendingText = "";
-        pendingRecorder = "";
-        judgedText = "";
         if (shownTipId.current) {
           shownTipId.current = null;
           void hide();
         }
         return;
       }
-
-      const segments = state.liveSegments as LiveSegment[];
-      const text = transcriptFor(segments, isOtherSpeakerChannel);
-      const recorder = transcriptFor(segments, isRecorderChannel);
-      if (text === pendingText) {
-        return;
+      if (sessionId && meetingMetaSessionId !== sessionId) {
+        void resolveMeetingMeta(sessionId);
       }
-      pendingText = text;
-      pendingRecorder = recorder;
-      lastChangeAt = Date.now();
-      clearJudgeTimer();
-      judgeTimer = setTimeout(() => {
-        void judge();
-      }, TALK_TRACK_QUIET_MS);
+      if (update.resetTimers) {
+        clearJudgeTimer();
+      }
+      if (update.scheduleJudgeInMs != null) {
+        scheduleJudge(update.scheduleJudgeInMs);
+      }
     });
 
     return () => {
@@ -267,18 +328,4 @@ export function TalkTrackHost() {
   }, [enabled]);
 
   return null;
-}
-
-function transcriptFor(
-  segments: LiveSegment[],
-  include: (channel: string | undefined) => boolean,
-) {
-  return segments
-    .filter(
-      (segment) =>
-        include(segment.key?.channel) && segment.text.trim().length > 0,
-    )
-    .map((segment) => segment.text.replace(/\s+/g, " ").trim())
-    .join(" ")
-    .slice(-700);
 }
