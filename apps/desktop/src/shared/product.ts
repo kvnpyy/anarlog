@@ -22,6 +22,7 @@ export const ACORN_PLANS = [
     features: [
       { label: "Unlimited local notes — never locked", included: true },
       { label: "Live transcription and Live Ask", included: true },
+      { label: "Live talk track suggestions", included: true },
       {
         label: `${FREE_AI_DAILY_QUESTIONS} AI questions a day`,
         included: true,
@@ -35,6 +36,10 @@ export const ACORN_PLANS = [
       { label: "30-day AI memory", included: true },
       { label: "Unlimited AI questions", included: false },
       { label: "Smarter AI on every question", included: false },
+      {
+        label: "Sharper live talk track suggestions",
+        included: false,
+      },
       { label: "365-day AI memory", included: false },
       { label: "Teams & shared notes", included: false },
       { label: "CLI, MCP & webhooks", included: false },
@@ -50,6 +55,7 @@ export const ACORN_PLANS = [
       { label: "Everything in Free", included: true },
       { label: "Unlimited AI questions", included: true },
       { label: "Smarter AI on every question", included: true },
+      { label: "Sharper live talk track suggestions", included: true },
       { label: "365-day AI memory", included: true },
       { label: "Teams & shared notes", included: true },
       { label: "CLI, MCP & webhooks", included: true },
