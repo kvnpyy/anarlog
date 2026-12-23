@@ -7,8 +7,6 @@ import { describe, expect, it, vi } from "vitest";
 
 import * as honeypot from "../src/honeypot";
 import {
-  DIGEST_MIN_DISTINCT_IPS,
-  DIGEST_MIN_TOTAL_HITS,
   formatDailyDigest,
   HONEYPOT_DECOY_PATHS,
   REAL_KEYSERVER_PATHS,
@@ -104,37 +102,40 @@ describe.sequential("honeypot", () => {
   });
 
   describe.sequential("honeypot digest", () => {
-    it("formats top IPs and paths", () => {
+    it("formats targeted paths, first IPs, and noise summary", () => {
       const stats = {
-        totalHits: 12,
-        distinctIpCount: 2,
-        hasTargetedPathHit: false,
-        topIps: [
-          { ip: "198.51.100.1", country: "US", hits: 7 },
-          { ip: "198.51.100.2", country: null, hits: 3 },
+        targetedHitCount: 3,
+        noiseHitCount: 12,
+        hasTargetedPathHit: true,
+        targetedPaths: [
+          { path: "/api/admin/keys", hits: 2 },
+          { path: "/api/v1/keys/dump", hits: 1 },
         ],
-        topPaths: [
-          { path: "/admin", hits: 8 },
-          { path: "/.env", hits: 4 },
+        targetedIps: [
+          { ip: "198.51.100.1", country: "US", path: "/api/admin/keys" },
+          { ip: "198.51.100.2", country: null, path: "/api/v1/keys/dump" },
         ],
       };
-      const text = formatDailyDigest(stats, ["targeted_path"]);
+      const text = formatDailyDigest(stats);
       expect(text).toContain("targeted decoy path");
-      expect(text).toContain("12 hit(s)");
-      expect(text).toContain("198.51.100.1 (US): 7");
-      expect(text).toContain("198.51.100.2 (?): 3");
-      expect(text).toContain("/admin: 8");
-      expect(text).toContain("/.env: 4");
+      expect(text).toContain("3 targeted hit(s)");
+      expect(text).toContain("/api/admin/keys: 2");
+      expect(text).toContain("198.51.100.1 (US): /api/admin/keys");
+      expect(text).toContain("198.51.100.2 (?): /api/v1/keys/dump");
+      expect(text).toContain(
+        "Scanner noise (/.env, /wp-admin, /admin): 12 hit(s)",
+      );
+      expect(text).not.toContain("Top IPs:");
     });
 
     it("skips Telegram when there were zero hits in the last day", async () => {
       const fetchMock = mockFetch(() => new Response("no"));
       await honeypot.deliverDailyDigest(env, {
-        totalHits: 0,
-        distinctIpCount: 0,
+        targetedHitCount: 0,
+        noiseHitCount: 0,
         hasTargetedPathHit: false,
-        topIps: [],
-        topPaths: [],
+        targetedPaths: [],
+        targetedIps: [],
       });
       expect(telegramFetchCalls(fetchMock)).toHaveLength(0);
       fetchMock.mockRestore();
@@ -149,14 +150,51 @@ describe.sequential("honeypot", () => {
           TELEGRAM_CHAT_ID: "-1001",
         } as Env,
         {
-          totalHits: 3,
-          distinctIpCount: 2,
+          targetedHitCount: 0,
+          noiseHitCount: 3,
           hasTargetedPathHit: false,
-          topIps: [{ ip: "1.2.3.4", country: "US", hits: 2 }],
-          topPaths: [
-            { path: "/admin", hits: 2 },
-            { path: "/.env", hits: 1 },
-          ],
+          targetedPaths: [],
+          targetedIps: [],
+        },
+      );
+      expect(telegramFetchCalls(fetchMock)).toHaveLength(0);
+      fetchMock.mockRestore();
+    });
+
+    it("skips Telegram for many /.env hits from many distinct IPs", async () => {
+      const fetchMock = mockFetch(() => new Response("no"));
+      await honeypot.deliverDailyDigest(
+        {
+          ...env,
+          TELEGRAM_BOT_TOKEN: "123:abc",
+          TELEGRAM_CHAT_ID: "-1001",
+        } as Env,
+        {
+          targetedHitCount: 0,
+          noiseHitCount: 8,
+          hasTargetedPathHit: false,
+          targetedPaths: [],
+          targetedIps: [],
+        },
+      );
+      expect(telegramFetchCalls(fetchMock)).toHaveLength(0);
+      fetchMock.mockRestore();
+    });
+
+    it("does not send for high-volume noise even when secrets are configured", async () => {
+      const fetchMock = mockFetch(() => new Response("no"));
+      await honeypot.deliverDailyDigest(
+        {
+          ...env,
+          TELEGRAM_BOT_TOKEN: "123:abc",
+          TELEGRAM_CHAT_ID: "-1001",
+        } as Env,
+        {
+          targetedHitCount: 0,
+          noiseHitCount: 25,
+          hasTargetedPathHit: false,
+          targetedPaths: [],
+          targetedIps: [],
         },
       );
       expect(telegramFetchCalls(fetchMock)).toHaveLength(0);
@@ -166,11 +204,13 @@ describe.sequential("honeypot", () => {
     it("skips Telegram quietly when secrets are missing", async () => {
       const fetchMock = mockFetch(() => new Response("no"));
       await honeypot.deliverDailyDigest({ ...env } as Env, {
-        totalHits: DIGEST_MIN_TOTAL_HITS,
-        distinctIpCount: 1,
-        hasTargetedPathHit: false,
-        topIps: [{ ip: "1.2.3.4", country: "US", hits: DIGEST_MIN_TOTAL_HITS }],
-        topPaths: [{ path: "/admin", hits: DIGEST_MIN_TOTAL_HITS }],
+        targetedHitCount: 1,
+        noiseHitCount: 0,
+        hasTargetedPathHit: true,
+        targetedPaths: [{ path: "/api/admin/keys", hits: 1 }],
+        targetedIps: [
+          { ip: "1.2.3.4", country: "US", path: "/api/admin/keys" },
+        ],
       });
       expect(telegramFetchCalls(fetchMock)).toHaveLength(0);
       fetchMock.mockRestore();
@@ -190,24 +230,28 @@ describe.sequential("honeypot", () => {
           TELEGRAM_CHAT_ID: "-1001",
         } as Env,
         {
-          totalHits: 1,
-          distinctIpCount: 1,
+          targetedHitCount: 1,
+          noiseHitCount: 0,
           hasTargetedPathHit: true,
-          topIps: [{ ip: "9.9.9.9", country: "US", hits: 1 }],
-          topPaths: [{ path: "/api/admin/keys", hits: 1 }],
+          targetedPaths: [{ path: "/api/admin/keys", hits: 1 }],
+          targetedIps: [
+            { ip: "9.9.9.9", country: "US", path: "/api/admin/keys" },
+          ],
         },
       );
 
       expect(telegramFetchCalls(fetchMock)).toHaveLength(1);
       expect(bodies[0]).toContain("targeted decoy path");
-      expect(bodies[0]).toContain("1 hit(s)");
+      expect(bodies[0]).toContain("1 targeted hit(s)");
       fetchMock.mockRestore();
     });
 
-    it(`sends when total hits reach ${DIGEST_MIN_TOTAL_HITS}`, async () => {
-      const fetchMock = mockFetch(
-        () => new Response(JSON.stringify({ ok: true }), { status: 200 }),
-      );
+    it("sends for a single targeted hit even among scanner noise", async () => {
+      const bodies: string[] = [];
+      const fetchMock = mockFetch(async (request) => {
+        bodies.push(await request.text());
+        return new Response(JSON.stringify({ ok: true }), { status: 200 });
+      });
 
       await honeypot.deliverDailyDigest(
         {
@@ -216,49 +260,21 @@ describe.sequential("honeypot", () => {
           TELEGRAM_CHAT_ID: "-1001",
         } as Env,
         {
-          totalHits: DIGEST_MIN_TOTAL_HITS,
-          distinctIpCount: 1,
-          hasTargetedPathHit: false,
-          topIps: [
-            {
-              ip: "9.9.9.9",
-              country: "US",
-              hits: DIGEST_MIN_TOTAL_HITS,
-            },
+          targetedHitCount: 1,
+          noiseHitCount: 15,
+          hasTargetedPathHit: true,
+          targetedPaths: [{ path: "/api/v1/keys/dump", hits: 1 }],
+          targetedIps: [
+            { ip: "9.9.9.9", country: "NL", path: "/api/v1/keys/dump" },
           ],
-          topPaths: [{ path: "/wp-admin", hits: DIGEST_MIN_TOTAL_HITS }],
         },
       );
 
       expect(telegramFetchCalls(fetchMock)).toHaveLength(1);
-      fetchMock.mockRestore();
-    });
-
-    it(`sends when distinct IPs reach ${DIGEST_MIN_DISTINCT_IPS}`, async () => {
-      const fetchMock = mockFetch(
-        () => new Response(JSON.stringify({ ok: true }), { status: 200 }),
+      expect(bodies[0]).toContain("/api/v1/keys/dump");
+      expect(bodies[0]).toContain(
+        "Scanner noise (/.env, /wp-admin, /admin): 15 hit(s)",
       );
-
-      await honeypot.deliverDailyDigest(
-        {
-          ...env,
-          TELEGRAM_BOT_TOKEN: "123:abc",
-          TELEGRAM_CHAT_ID: "-1001",
-        } as Env,
-        {
-          totalHits: DIGEST_MIN_DISTINCT_IPS,
-          distinctIpCount: DIGEST_MIN_DISTINCT_IPS,
-          hasTargetedPathHit: false,
-          topIps: Array.from({ length: DIGEST_MIN_DISTINCT_IPS }, (_, i) => ({
-            ip: `9.9.9.${i}`,
-            country: "US",
-            hits: 1,
-          })),
-          topPaths: [{ path: "/.env", hits: DIGEST_MIN_DISTINCT_IPS }],
-        },
-      );
-
-      expect(telegramFetchCalls(fetchMock)).toHaveLength(1);
       fetchMock.mockRestore();
     });
   });
@@ -304,14 +320,17 @@ describe.sequential("honeypot", () => {
   });
 
   describe.sequential("loadDigestStats", () => {
-    it("aggregates recent rows", async () => {
+    it("aggregates targeted and noise rows separately", async () => {
       const since = Math.floor(Date.now() / 1000) + 86_400;
       const ipA = "198.51.250.1";
       const ipB = "198.51.250.2";
+      const ipC = "198.51.250.3";
       for (const [ts, path, ip] of [
-        [since, "/admin", ipA],
-        [since + 1, "/admin", ipA],
+        [since, "/api/admin/keys", ipA],
+        [since + 1, "/api/admin/keys", ipA],
         [since + 2, "/.env", ipB],
+        [since + 3, "/api/v1/keys/dump", ipC],
+        [since + 4, "/admin", ipB],
       ] as const) {
         await env.DB.prepare(
           `INSERT INTO honeypot_hits (ts, path, method, ip, country, asn, as_org, user_agent)
@@ -322,11 +341,21 @@ describe.sequential("honeypot", () => {
       }
 
       const stats = await honeypot.loadDigestStats(env.DB, since);
-      expect(stats.totalHits).toBe(3);
-      expect(stats.distinctIpCount).toBe(2);
-      expect(stats.hasTargetedPathHit).toBe(false);
-      expect(stats.topIps[0]).toMatchObject({ ip: ipA, hits: 2 });
-      expect(stats.topPaths[0]).toMatchObject({ path: "/admin", hits: 2 });
+      expect(stats.targetedHitCount).toBe(3);
+      expect(stats.noiseHitCount).toBe(2);
+      expect(stats.hasTargetedPathHit).toBe(true);
+      expect(stats.targetedPaths[0]).toMatchObject({
+        path: "/api/admin/keys",
+        hits: 2,
+      });
+      expect(stats.targetedIps[0]).toMatchObject({
+        ip: ipA,
+        path: "/api/admin/keys",
+      });
+      expect(stats.targetedIps[1]).toMatchObject({
+        ip: ipC,
+        path: "/api/v1/keys/dump",
+      });
     });
   });
 

@@ -36,15 +36,13 @@ export const DIGEST_TARGETED_PATHS = [
 
 export const DIGEST_NOISE_PATHS = ["/.env", "/wp-admin", "/admin"] as const;
 
-export const DIGEST_MIN_TOTAL_HITS = 25;
-export const DIGEST_MIN_DISTINCT_IPS = 5;
-
 const RETENTION_SECONDS = 30 * 24 * 60 * 60;
 const IMMEDIATE_THRESHOLD = 20;
 const IMMEDIATE_WINDOW_SECONDS = 60 * 60;
 const IMMEDIATE_ALERT_COOLDOWN_SECONDS = 60 * 60;
 const IMMEDIATE_ALERT_META_KEY = "last_immediate_alert_ts";
 const USER_AGENT_MAX = 256;
+const DIGEST_TARGETED_IP_LIMIT = 10;
 
 export function isDecoyPath(pathname: string): boolean {
   return DECOY_PATHS.has(pathname);
@@ -177,14 +175,12 @@ async function sendTelegram(env: Env, text: string): Promise<boolean> {
   return response.ok;
 }
 
-export type DigestSendReason = "targeted_path" | "volume" | "distinct_ips";
-
 export type HoneypotDigestStats = {
-  totalHits: number;
-  distinctIpCount: number;
+  targetedHitCount: number;
+  noiseHitCount: number;
   hasTargetedPathHit: boolean;
-  topIps: { ip: string; country: string | null; hits: number }[];
-  topPaths: { path: string; hits: number }[];
+  targetedPaths: { path: string; hits: number }[];
+  targetedIps: { ip: string; country: string | null; path: string }[];
 };
 
 async function purgeOldHoneypotHits(
@@ -197,43 +193,14 @@ async function purgeOldHoneypotHits(
     .run();
 }
 
-export function digestSendReasons(
-  stats: HoneypotDigestStats,
-): DigestSendReason[] {
-  if (stats.totalHits === 0) {
-    return [];
-  }
-  const reasons: DigestSendReason[] = [];
-  if (stats.hasTargetedPathHit) {
-    reasons.push("targeted_path");
-  }
-  if (stats.totalHits >= DIGEST_MIN_TOTAL_HITS) {
-    reasons.push("volume");
-  }
-  if (stats.distinctIpCount >= DIGEST_MIN_DISTINCT_IPS) {
-    reasons.push("distinct_ips");
-  }
-  return reasons;
-}
-
 export async function loadDigestStats(
   db: D1Database,
   sinceTs: number,
 ): Promise<HoneypotDigestStats> {
-  const total = await db
-    .prepare(`SELECT COUNT(*) AS hits FROM honeypot_hits WHERE ts >= ?`)
-    .bind(sinceTs)
-    .first<{ hits: number }>();
-
-  const distinctIps = await db
-    .prepare(
-      `SELECT COUNT(DISTINCT ip) AS ips FROM honeypot_hits WHERE ts >= ?`,
-    )
-    .bind(sinceTs)
-    .first<{ ips: number }>();
-
   const targetedPlaceholders = DIGEST_TARGETED_PATHS.map(() => "?").join(", ");
-  const targeted = await db
+  const noisePlaceholders = DIGEST_NOISE_PATHS.map(() => "?").join(", ");
+
+  const targetedCount = await db
     .prepare(
       `SELECT COUNT(*) AS hits FROM honeypot_hits
        WHERE ts >= ? AND path IN (${targetedPlaceholders})`,
@@ -241,74 +208,90 @@ export async function loadDigestStats(
     .bind(sinceTs, ...DIGEST_TARGETED_PATHS)
     .first<{ hits: number }>();
 
-  const topIpsResult = await db
+  const noiseCount = await db
     .prepare(
-      `SELECT ip, MAX(country) AS country, COUNT(*) AS hits
-       FROM honeypot_hits
-       WHERE ts >= ?
-       GROUP BY ip
-       ORDER BY hits DESC
-       LIMIT 5`,
+      `SELECT COUNT(*) AS hits FROM honeypot_hits
+       WHERE ts >= ? AND path IN (${noisePlaceholders})`,
     )
-    .bind(sinceTs)
-    .all<{ ip: string; country: string | null; hits: number }>();
+    .bind(sinceTs, ...DIGEST_NOISE_PATHS)
+    .first<{ hits: number }>();
 
-  const topPathsResult = await db
+  const targetedPathsResult = await db
     .prepare(
       `SELECT path, COUNT(*) AS hits
        FROM honeypot_hits
-       WHERE ts >= ?
+       WHERE ts >= ? AND path IN (${targetedPlaceholders})
        GROUP BY path
-       ORDER BY hits DESC
-       LIMIT 5`,
+       ORDER BY hits DESC, path ASC`,
     )
-    .bind(sinceTs)
+    .bind(sinceTs, ...DIGEST_TARGETED_PATHS)
     .all<{ path: string; hits: number }>();
 
-  return {
-    totalHits: total?.hits ?? 0,
-    distinctIpCount: distinctIps?.ips ?? 0,
-    hasTargetedPathHit: (targeted?.hits ?? 0) > 0,
-    topIps: topIpsResult.results ?? [],
-    topPaths: topPathsResult.results ?? [],
-  };
-}
+  const targetedHits = await db
+    .prepare(
+      `SELECT ip, country, path, ts
+       FROM honeypot_hits
+       WHERE ts >= ? AND path IN (${targetedPlaceholders})
+       ORDER BY ts ASC`,
+    )
+    .bind(sinceTs, ...DIGEST_TARGETED_PATHS)
+    .all<{ ip: string; country: string | null; path: string; ts: number }>();
 
-function formatDigestTrigger(reasons: DigestSendReason[]): string {
-  const labels: Record<DigestSendReason, string> = {
-    targeted_path: "hit on a targeted decoy path",
-    volume: `${DIGEST_MIN_TOTAL_HITS}+ total hits`,
-    distinct_ips: `${DIGEST_MIN_DISTINCT_IPS}+ distinct IPs`,
-  };
-  return `Sent because: ${reasons.map((r) => labels[r]).join("; ")}.`;
-}
-
-export function formatDailyDigest(
-  stats: HoneypotDigestStats,
-  reasons: DigestSendReason[],
-): string {
-  const lines = [
-    formatDigestTrigger(reasons),
-    `Acorn key server honeypot (24h): ${stats.totalHits} hit(s).`,
-    "",
-    "Top IPs:",
-  ];
-  if (stats.topIps.length === 0) {
-    lines.push("  (none)");
-  } else {
-    for (const row of stats.topIps) {
-      const country = row.country ?? "?";
-      lines.push(`  ${row.ip} (${country}): ${row.hits}`);
+  const targetedIps: HoneypotDigestStats["targetedIps"] = [];
+  const seenIps = new Set<string>();
+  for (const row of targetedHits.results ?? []) {
+    if (seenIps.has(row.ip)) {
+      continue;
+    }
+    seenIps.add(row.ip);
+    targetedIps.push({
+      ip: row.ip,
+      country: row.country,
+      path: row.path,
+    });
+    if (targetedIps.length >= DIGEST_TARGETED_IP_LIMIT) {
+      break;
     }
   }
-  lines.push("", "Top paths:");
-  if (stats.topPaths.length === 0) {
+
+  const targetedHitCount = targetedCount?.hits ?? 0;
+
+  return {
+    targetedHitCount,
+    noiseHitCount: noiseCount?.hits ?? 0,
+    hasTargetedPathHit: targetedHitCount > 0,
+    targetedPaths: targetedPathsResult.results ?? [],
+    targetedIps,
+  };
+}
+
+export function formatDailyDigest(stats: HoneypotDigestStats): string {
+  const lines = [
+    "Sent because: hit on a targeted decoy path.",
+    `Acorn key server honeypot (24h): ${stats.targetedHitCount} targeted hit(s).`,
+    "",
+    "Targeted paths:",
+  ];
+  if (stats.targetedPaths.length === 0) {
     lines.push("  (none)");
   } else {
-    for (const row of stats.topPaths) {
+    for (const row of stats.targetedPaths) {
       lines.push(`  ${row.path}: ${row.hits}`);
     }
   }
+  lines.push("", "First IPs on targeted paths:");
+  if (stats.targetedIps.length === 0) {
+    lines.push("  (none)");
+  } else {
+    for (const row of stats.targetedIps) {
+      const country = row.country ?? "?";
+      lines.push(`  ${row.ip} (${country}): ${row.path}`);
+    }
+  }
+  lines.push(
+    "",
+    `Scanner noise (/.env, /wp-admin, /admin): ${stats.noiseHitCount} hit(s).`,
+  );
   return lines.join("\n");
 }
 
@@ -316,11 +299,10 @@ export async function deliverDailyDigest(
   env: Env,
   stats: HoneypotDigestStats,
 ): Promise<void> {
-  const reasons = digestSendReasons(stats);
-  if (reasons.length === 0) {
+  if (!stats.hasTargetedPathHit) {
     return;
   }
-  await sendTelegram(env, formatDailyDigest(stats, reasons));
+  await sendTelegram(env, formatDailyDigest(stats));
 }
 
 export async function runDailyDigest(env: Env): Promise<void> {
