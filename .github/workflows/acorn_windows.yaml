@@ -62,8 +62,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CARGO_PROFILE_RELEASE_DEBUG: line-tables-only
-          APP_VERSION: 0.1.30
-          VITE_APP_VERSION: 0.1.30
+          APP_VERSION: 0.1.31
+          VITE_APP_VERSION: 0.1.31
           VITE_API_URL: https://api.anarlog.so
           VITE_APP_URL: https://anarlog.so
       - run: node scripts/check-no-embedded-secrets.mjs apps/desktop/src-tauri/target/x86_64-pc-windows-msvc/release/anarlog.exe
@@ -132,7 +132,7 @@ jobs:
           }
       - uses: actions/upload-artifact@v4
         with:
-          name: acorn-windows-0.1.30
+          name: acorn-windows-0.1.31
           path: apps/desktop/src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*
           retention-days: 14
       # After the Mac DMG and this Windows artifact are on kvnpyy/acorn-releases,
