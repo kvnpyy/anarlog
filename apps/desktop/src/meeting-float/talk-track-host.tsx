@@ -201,7 +201,13 @@ export function TalkTrackHost() {
       const generation = ++judgeGeneration;
       const sessionId = hostState.sessionId;
       try {
-        const meeting = await meetingMetaLoader.resolve(sessionId ?? "");
+        if (!sessionId) {
+          return;
+        }
+        const meeting = await meetingMetaLoader.resolveForJudge(
+          sessionId,
+          Date.now(),
+        );
         if (
           cancelled ||
           generation !== judgeGeneration ||
@@ -302,7 +308,7 @@ export function TalkTrackHost() {
         return;
       }
       if (sessionId) {
-        void meetingMetaLoader.resolve(sessionId);
+        meetingMetaLoader.beginSession(sessionId);
       }
       if (update.resetTimers) {
         clearJudgeTimer();

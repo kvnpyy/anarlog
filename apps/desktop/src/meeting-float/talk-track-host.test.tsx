@@ -332,8 +332,47 @@ describe("TalkTrackHost", () => {
     });
 
     expect(mocks.generateText).toHaveBeenCalledOnce();
-    expect(mocks.generateText.mock.calls[0]![0].prompt).not.toContain(
-      "<<PRIOR TIPS THIS CALL>>",
+    expect(mocks.generateText.mock.calls[0]![0].prompt).not.toMatch(
+      /<<PRIOR TIPS THIS CALL>>\n/,
     );
+  });
+
+  it("loads meeting metadata on session start, not on every transcript update", async () => {
+    await mountTalkTrackHost();
+
+    mocks.listenerState = {
+      live: { status: "active", sessionId: "session-1" },
+      liveSegments: [remoteSegment("r1", "What is the renewal date?", 2_000)],
+    } as ListenerState;
+    await act(async () => {
+      emitListenerState();
+    });
+    const loadsAfterStart = mocks.loadSessionContentSnapshot.mock.calls.length;
+
+    for (let index = 2; index <= 6; index += 1) {
+      mocks.listenerState = {
+        live: { status: "active", sessionId: "session-1" },
+        liveSegments: [
+          remoteSegment("r1", "What is the renewal date?", 2_000),
+          remoteSegment(
+            `r${index}`,
+            `Follow-up detail ${index} about legal review.`,
+            index * 1_000,
+          ),
+        ],
+      } as ListenerState;
+      await act(async () => {
+        emitListenerState();
+      });
+    }
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(TALK_TRACK_QUIET_MS);
+    });
+
+    expect(mocks.loadSessionContentSnapshot.mock.calls.length).toBe(
+      loadsAfterStart,
+    );
+    expect(loadsAfterStart).toBeGreaterThan(0);
   });
 });
